@@ -27,7 +27,7 @@ export default async function LoginPage({
 }) {
   const session = await auth();
   const sp = await searchParams;
-  const nextPath = safeCallbackUrl(sp?.callbackUrl, "/feed");
+  const nextPath = safeCallbackUrl(sp?.callbackUrl, "/home");
   const authError = loginAuthErrorMessage(sp?.error);
 
   if (session?.user?.id) {

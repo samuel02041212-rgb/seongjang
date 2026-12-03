@@ -6,8 +6,8 @@ import { auth } from "@/lib/server-auth";
 import { FeedClient } from "./feed-client";
 
 export const metadata: Metadata = {
-  title: "피드 — 성경나눔장소",
-  description: "나눔과 교제 피드",
+  title: "게시글 — 성경나눔장소",
+  description: "나눔과 교제 게시글",
 };
 
 export default async function FeedPage() {

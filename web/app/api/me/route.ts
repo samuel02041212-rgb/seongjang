@@ -20,15 +20,22 @@ export async function GET() {
       isAdmin: true,
       church: true,
       statusMessage: true,
+      registrationApproved: true,
+      gender: true,
+      birthDate: true,
     },
   });
   if (!me) return NextResponse.json(null, { status: 401 });
   return NextResponse.json({
     id: me.id,
     name: me.name,
+    email: me.email,
     church: me.church ?? "",
     statusMessage: me.statusMessage ?? "",
     image: me.image,
+    registrationApproved: me.registrationApproved,
+    gender: me.gender,
+    birthDate: me.birthDate?.toISOString() ?? null,
     role:
       me.email === ADMIN_USER_EMAIL || me.isAdmin ? "admin" : "user",
   });

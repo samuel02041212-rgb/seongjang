@@ -15,7 +15,7 @@ export default async function AdminPage() {
     redirect("/login?callbackUrl=%2Fadmin");
   }
   if (!session.user.isAdmin) {
-    redirect("/feed");
+    redirect("/home");
   }
   return <AdminDashboard />;
 }

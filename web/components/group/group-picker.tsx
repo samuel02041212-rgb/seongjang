@@ -22,7 +22,7 @@ export function GroupPicker({
     <div className="flex flex-wrap items-start justify-center gap-8">
       {showGrowthHome ? (
         <Link
-          href="/feed"
+          href="/home"
           onClick={() => {
             setGroupOpen(false);
             setActiveGroup(null);

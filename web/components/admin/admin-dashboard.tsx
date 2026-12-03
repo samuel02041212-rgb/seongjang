@@ -123,7 +123,7 @@ export function AdminDashboard() {
         <h1 className="font-display text-xl text-ink">
           관리자
           <Link
-            href="/feed"
+            href="/home"
             className="ml-3 text-sm font-normal text-accent-foreground underline-offset-2 hover:underline"
           >
             피드로

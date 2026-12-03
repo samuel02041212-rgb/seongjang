@@ -39,7 +39,7 @@ export function LoginForm({
   kakaoConfigured?: boolean;
 }) {
   const searchParams = useSearchParams();
-  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"), "/feed");
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"), "/home");
   const [kakaoPending, setKakaoPending] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const [clientError, setClientError] = useState("");

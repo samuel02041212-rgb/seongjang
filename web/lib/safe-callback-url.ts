@@ -1,6 +1,6 @@
 export function safeCallbackUrl(
   raw: string | null | undefined,
-  fallback = "/feed",
+  fallback = "/home",
 ): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
   return raw;

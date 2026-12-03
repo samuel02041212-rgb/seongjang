@@ -29,6 +29,7 @@ import {
 } from "@/components/shell/site-tour";
 import { useTheme } from "@/lib/theme";
 import { useFeedLayoutMode } from "@/lib/feed-layout-mode";
+import { setHomeEditMode, toggleHomeEditMode, useHomeEditMode } from "@/lib/home-edit-mode";
 import { meditationPageMaxWidthClass } from "@/lib/meditation-layout";
 import { groupPath, parseGroupRoute } from "@/lib/group-route";
 import { usePostViewMode } from "@/lib/view-mode";
@@ -70,10 +71,15 @@ const iconProps = {
   strokeLinejoin: "round" as const,
 };
 
-const FeedIcon = () => (
+const HomeIcon = () => (
   <svg {...iconProps} aria-hidden>
     <path d="M3 11l9-8 9 8" />
     <path d="M5 10v10h14V10" />
+  </svg>
+);
+const FeedIcon = () => (
+  <svg {...iconProps} aria-hidden>
+    <path d="M4 6h16M4 12h16M4 18h10" />
   </svg>
 );
 const BookHeartIcon = () => (
@@ -92,12 +98,6 @@ const RecordIcon = () => (
 const CommunityIcon = () => (
   <svg {...iconProps} aria-hidden>
     <path d="M12 20.5s-6.5-4.2-8.5-8.2C1.5 8.6 4 5 7.5 5c2 0 3.2 1.2 4.5 2.5C13.3 6.2 14.5 5 16.5 5 20 5 22.5 8.6 20.5 12.3 18.5 16.3 12 20.5 12 20.5z" />
-  </svg>
-);
-const UserIcon = () => (
-  <svg {...iconProps} aria-hidden>
-    <circle cx="12" cy="8" r="3.6" />
-    <path d="M4 20c0-3.6 3.6-6.4 8-6.4s8 2.8 8 6.4" />
   </svg>
 );
 const ShieldIcon = () => (
@@ -122,6 +122,13 @@ const headerIcon = {
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
 };
+
+const PencilIcon = () => (
+  <svg {...headerIcon} aria-hidden>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
 
 const MoonIcon = () => (
   <svg {...headerIcon} aria-hidden>
@@ -212,14 +219,21 @@ function SnsFeedLayoutInner({
     !!groupId && pathname.startsWith(`/group/${groupId}/chat`);
   const isFeedPage =
     pathname === "/feed" || /^\/group\/[^/]+\/feed$/.test(pathname);
+  const isHomePage = pathname === "/home";
+  const [homeEditing] = useHomeEditMode();
+
+  useEffect(() => {
+    if (!isHomePage) setHomeEditMode(false);
+  }, [isHomePage]);
+
   const showGroupPlus =
     isAuthenticated &&
     (pathname === "/group/mygroups" || groupOpen || isGroupContext);
   const mainMaxWidth =
-    pathname === "/meditation" || pathname.includes("/meditation")
-      ? meditationPageMaxWidthClass
-      : isGroupChat
-        ? "max-w-none"
+    isHomePage || isGroupChat
+      ? "max-w-none"
+      : pathname === "/meditation" || pathname.includes("/meditation")
+        ? meditationPageMaxWidthClass
         : "max-w-6xl";
   const [theme, setTheme] = useTheme();
   const [feedLayoutMode, setFeedLayoutMode] = useFeedLayoutMode();
@@ -258,9 +272,9 @@ function SnsFeedLayoutInner({
 
   const navItems = useMemo(() => {
     return [
+      { label: "홈", href: "/home", icon: <HomeIcon /> },
       { label: "게시글", href: "/feed", icon: <FeedIcon /> },
       { label: "말씀묵상", href: "/meditation", icon: <BookHeartIcon /> },
-      { label: "마이페이지", href: "/me", icon: <UserIcon /> },
       { label: "커뮤니티", href: "/resources", icon: <CommunityIcon /> },
     ];
   }, []);
@@ -315,7 +329,11 @@ function SnsFeedLayoutInner({
     <PinnedAnnouncementProvider>
     <div
       className={`relative bg-bg pt-[var(--app-header-height)] ${
-        isGroupChat ? "flex h-dvh flex-col overflow-hidden" : "min-h-screen pb-24"
+        isGroupChat
+          ? "flex h-dvh flex-col overflow-hidden"
+          : isHomePage
+            ? "min-h-screen"
+            : "min-h-screen pb-24"
       }`}
     >
       <header
@@ -342,7 +360,7 @@ function SnsFeedLayoutInner({
             </div>
           ) : (
             <Link
-              href="/feed"
+              href="/home"
               className="relative z-10 flex shrink-0 items-center gap-3"
               aria-label="성경나눔장소"
             >
@@ -351,6 +369,23 @@ function SnsFeedLayoutInner({
           )}
           <AppHeaderCenter />
           <div className="relative z-10 flex shrink-0 items-center gap-2">
+            {isHomePage ? (
+              <button
+                type="button"
+                data-tour="header-home-edit"
+                onClick={() => toggleHomeEditMode()}
+                className={`group/quick relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+                  homeEditing
+                    ? "bg-accent-soft text-accent-foreground"
+                    : "text-black hover:text-accent dark:text-white dark:hover:text-accent"
+                }`}
+                aria-label={homeEditing ? "홈 편집 종료" : "홈 편집"}
+                aria-pressed={homeEditing}
+              >
+                <PencilIcon />
+                {headerQuickTip(homeEditing ? "편집 종료" : "홈 편집")}
+              </button>
+            ) : null}
             {isFeedPage ? (
               <button
                 type="button"
@@ -621,8 +656,12 @@ function SnsFeedLayoutInner({
       </aside>
 
       <main
-        className={`mx-auto w-full px-3 pt-[15px] sm:px-4 lg:pl-20 ${mainMaxWidth} ${
-          isGroupChat ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""
+        className={`w-full ${mainMaxWidth} ${
+          isHomePage
+            ? "p-1.5 lg:pl-[4.375rem]"
+            : `mx-auto px-3 pt-[15px] sm:px-4 lg:pl-20 ${
+                isGroupChat ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""
+              }`
         }`}
       >
         {children}

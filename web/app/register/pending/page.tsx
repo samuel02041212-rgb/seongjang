@@ -34,7 +34,7 @@ export default async function RegisterPendingPage() {
   }
 
   if (user.registrationApproved) {
-    redirect("/feed");
+    redirect("/home");
   }
 
   return (

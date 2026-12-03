@@ -16,9 +16,7 @@ import { auth } from "@/lib/server-auth";
 
 export async function GET(req: Request) {
   const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const viewerId = session?.user?.id ?? null;
 
   const { searchParams } = new URL(req.url);
   const mine = searchParams.get("mine") === "1";
@@ -27,6 +25,12 @@ export async function GET(req: Request) {
   const timeline = searchParams.get("timeline") === "1";
   const cursor = searchParams.get("cursor")?.trim() || null;
   const groupId = searchParams.get("groupId")?.trim() || null;
+
+  // 메인 피드(timeline/date)만 비로그인 조회 허용. mine/group/author는 로그인 필요.
+  const guestOk = !mine && !authorIdParam && !groupId;
+  if (!viewerId && !guestOk) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   if (mine && authorIdParam) {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
@@ -51,8 +55,10 @@ export async function GET(req: Request) {
     }
   }
 
-  if (groupId && !(await assertGroupMember(session.user.id, groupId))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (groupId) {
+    if (!viewerId || !(await assertGroupMember(viewerId, groupId))) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
   }
 
   if (authorIdParam) {
@@ -72,7 +78,9 @@ export async function GET(req: Request) {
 
     const posts = await prisma.post.findMany({
       where: {
-        ...(mine ? { authorId: session.user.id, kind: "MEDITATION" as const } : {}),
+        ...(mine && viewerId
+          ? { authorId: viewerId, kind: "MEDITATION" as const }
+          : {}),
         ...(authorIdParam
           ? { authorId: authorIdParam, kind: "MEDITATION" as const }
           : {}),
@@ -96,9 +104,9 @@ export async function GET(req: Request) {
 
     const postIds = posts.map((p) => p.id);
     const bookmarks =
-      postIds.length > 0
+      viewerId && postIds.length > 0
         ? await prisma.postBookmark.findMany({
-            where: { userId: session.user.id, postId: { in: postIds } },
+            where: { userId: viewerId, postId: { in: postIds } },
             select: { postId: true, folderId: true },
           })
         : [];
@@ -110,7 +118,7 @@ export async function GET(req: Request) {
     }
 
     const normalized = posts.map((p) =>
-      serializeFeedPost(p, session.user!.id, {
+      serializeFeedPost(p, viewerId ?? "", {
         bookmarkFolderIds: bookmarkMap.get(p.id) ?? [],
       }),
     );

@@ -26,6 +26,7 @@ function isSignupPath(pathname: string) {
 }
 
 function isSkippablePath(pathname: string) {
+  if (pathname === "/mobile-unavailable") return true;
   if (pathname.startsWith("/api")) return true;
   if (pathname.startsWith("/_next")) return true;
   if (pathname === "/favicon.ico") return true;
@@ -35,11 +36,26 @@ function isSkippablePath(pathname: string) {
   return false;
 }
 
+function isMobileUserAgent(ua: string | null) {
+  if (!ua) return false;
+  if (/SeongjangApp|Expo/i.test(ua)) return false;
+  return /Android|iPhone|iPod|iPad|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+    ua,
+  );
+}
+
 export default auth((req: NextRequest & { auth: unknown }) => {
   const { pathname } = req.nextUrl;
 
   if (isSkippablePath(pathname)) {
     return NextResponse.next();
+  }
+
+  if (
+    isMobileUserAgent(req.headers.get("user-agent")) &&
+    pathname !== "/mobile-unavailable"
+  ) {
+    return NextResponse.redirect(new URL("/mobile-unavailable", req.url));
   }
 
   const session = req.auth as { user?: SessionUser } | null;
@@ -74,7 +90,7 @@ export default auth((req: NextRequest & { auth: unknown }) => {
   }
 
   if (isSignupPath(pathname)) {
-    return NextResponse.redirect(new URL("/feed", req.url));
+    return NextResponse.redirect(new URL("/home", req.url));
   }
 
   return NextResponse.next();

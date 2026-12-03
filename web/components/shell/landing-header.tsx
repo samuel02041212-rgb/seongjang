@@ -10,7 +10,7 @@ type LandingHeaderProps = {
 };
 
 export function LandingHeader({ loggedIn }: LandingHeaderProps) {
-  const logoHref = loggedIn ? "/feed" : "/login";
+  const logoHref = loggedIn ? "/home" : "/login";
   const logoLabel = loggedIn ? "피드로" : "로그인";
 
   return (

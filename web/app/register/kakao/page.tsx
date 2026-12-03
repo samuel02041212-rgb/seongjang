@@ -32,7 +32,7 @@ export default async function KakaoRegisterPage() {
   if (!user) redirect("/login");
 
   if (isProfileComplete(user)) {
-    redirect(user.registrationApproved ? "/feed" : "/register/pending");
+    redirect(user.registrationApproved ? "/home" : "/register/pending");
   }
 
   const initialGender =

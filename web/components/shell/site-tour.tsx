@@ -34,6 +34,11 @@ const TOUR_STEPS: TourStep[] = [
     body: "관리자가 고정한 공지 제목이 돌아가며 표시됩니다. 문구를 누르면 목록에서 원하는 공지를 골라 볼 수 있어요.",
   },
   {
+    target: "nav-home",
+    title: "홈",
+    body: "나만의 위젯 바탕화면입니다. (준비 중) 나중에 원하는 위젯을 배치할 수 있어요.",
+  },
+  {
     target: "nav-feed",
     title: "게시글",
     body: "오늘의 말씀·묵상·공유 글이 날짜별로 모입니다. 카드를 누르면 상세·댓글·좋아요·책갈피를 사용할 수 있고, 공지 글은 테두리로 구분됩니다.",
@@ -52,11 +57,6 @@ const TOUR_STEPS: TourStep[] = [
     target: "nav-resources",
     title: "커뮤니티",
     body: "공유 자료와 링크를 모아두는 곳입니다. 필요한 자료를 찾아볼 수 있어요.",
-  },
-  {
-    target: "nav-me",
-    title: "마이페이지",
-    body: "내 게시글·말씀 기록·책깔피를 탭으로 볼 수 있어요. 다른 사람 프로필에서도 말씀 기록을 확인할 수 있습니다.",
   },
   {
     target: "nav-pinned",
@@ -501,10 +501,10 @@ export function SiteTourProvider({
 
 export function mainNavTourId(href: string) {
   const map: Record<string, string> = {
+    "/home": "nav-home",
     "/feed": "nav-feed",
     "/meditation": "nav-meditation",
     "/resources": "nav-resources",
-    "/me": "nav-me",
     "/admin": "nav-admin",
   };
   return map[href];
