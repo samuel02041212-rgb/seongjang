@@ -1,0 +1,569 @@
+"use client";
+
+import { use, useState } from "react";
+
+import { PHASE_LABEL, type AdminView, type PlayerView } from "@/lib/angels/game";
+
+import { Countdown, OfflineBar, PlayerScreen, Qr, TestBadge, post, useOrigin, usePoll } from "../../shared";
+
+type Resp = { version: number; view: AdminView };
+type Act = (body: Record<string, unknown>, confirmText?: string) => Promise<boolean>;
+
+const btn = "rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 disabled:opacity-40";
+const mainBtn = "rounded-lg bg-accent px-5 py-3 text-lg font-bold text-accent-foreground disabled:opacity-40";
+
+export default function AdminPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const api = `/api/angels/games/${id}`;
+  const { data, error, failing, accept, refresh } = usePoll<Resp>(`${api}?view=admin`);
+  const [busy, setBusy] = useState(false);
+  const [peek, setPeek] = useState("");
+
+  const act: Act = async (body, confirmText) => {
+    if (confirmText && !confirm(confirmText)) return false;
+    setBusy(true);
+    const r = await post<Resp>(api, body);
+    setBusy(false);
+    if (r.error) {
+      alert(r.error);
+      void refresh();
+      return false;
+    }
+    accept(r);
+    return true;
+  };
+
+  if (error)
+    return (
+      <p className="p-8">
+        {error} <a className="underline" href="/angels">관리자 로그인</a>
+      </p>
+    );
+  if (!data) return <p className="p-8 text-stone-500">불러오는 중…</p>;
+  const v = data.view;
+
+  return (
+    <div className="min-h-screen bg-white text-stone-900">
+      <OfflineBar show={failing} />
+      <TestBadge on={v.testMode} />
+      <Header v={v} act={act} busy={busy} />
+      <div className="grid gap-4 p-4 lg:grid-cols-[360px_1fr_380px]">
+        <PlayersPanel v={v} act={act} onPeek={setPeek} />
+        <main className="flex min-w-0 flex-col gap-4">
+          <PhasePanel v={v} act={act} busy={busy} />
+          <Logs v={v} />
+        </main>
+        <PlayerPeek api={api} v={v} peek={peek} setPeek={setPeek} />
+      </div>
+    </div>
+  );
+}
+
+function Header({ v, act, busy }: { v: AdminView; act: Act; busy: boolean }) {
+  const origin = useOrigin();
+  const joinUrl = `${origin}/angels/play/${v.id}`;
+  const [showQr, setShowQr] = useState(false);
+
+  function backup() {
+    const blob = new Blob([JSON.stringify(v, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `angels-${v.id}-r${v.round}-${v.phase}-${new Date().toISOString().slice(11, 19).replace(/:/g, "")}.json`;
+    a.click();
+  }
+  function restore() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json";
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return;
+      try {
+        const state = JSON.parse(await f.text());
+        await act({ type: "import", state }, "백업 파일로 현재 게임을 덮어쓸까요?");
+      } catch {
+        alert("파일을 읽을 수 없습니다.");
+      }
+    };
+    input.click();
+  }
+
+  return (
+    <header className="flex flex-wrap items-center gap-3 border-b border-stone-200 px-4 py-3">
+      <a href="/angels" className="text-sm text-stone-500 underline">
+        목록
+      </a>
+      <h1 className="text-xl font-bold">{v.title}</h1>
+      <span className="rounded-lg bg-stone-900 px-3 py-1 font-semibold text-white">
+        {v.round > 0 ? `라운드 ${v.round}${v.round === 5 ? " (2배)" : ""} · ` : ""}
+        {PHASE_LABEL[v.phase]}
+      </span>
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <a className={btn} href={`/angels/screen/${v.id}`} target="_blank">
+          스크린 페이지 열기
+        </a>
+        <button className={btn} onClick={() => setShowQr((x) => !x)}>
+          입장 QR·링크
+        </button>
+        <button className={btn} disabled={!v.canUndo || busy} onClick={() => act({ type: "undo" }, "한 단계 되돌릴까요? (계산 결과도 되돌아갑니다)")}>
+          한 단계 되돌리기
+        </button>
+        <button className={btn} onClick={backup}>
+          백업 내려받기
+        </button>
+        <button className={btn} onClick={restore}>
+          백업 불러오기
+        </button>
+        <button className={btn} onClick={() => act({ type: "toggleTest" })}>
+          테스트 모드 {v.testMode ? "끄기" : "켜기"}
+        </button>
+        <button
+          className={btn}
+          onClick={() => act({ type: "restart" }, "플레이어·역할·접속은 그대로 두고 라운드와 점수를 처음으로 돌릴까요?")}
+        >
+          처음으로
+        </button>
+        <button
+          className={`${btn} text-red-600`}
+          onClick={() => act({ type: "wipe" }, "모든 플레이어·역할·점수·접속 기기 연결을 지웁니다. 계속할까요?")}
+        >
+          전체 초기화
+        </button>
+      </div>
+      {showQr && (
+        <div className="flex w-full items-center gap-4 rounded-lg bg-stone-100 p-3">
+          <Qr text={joinUrl} size={140} />
+          <div className="text-sm">
+            <div className="font-semibold">플레이어 입장 링크</div>
+            <div className="font-mono break-all">{joinUrl}</div>
+            <div className="mt-1 font-semibold">스크린 링크</div>
+            <div className="font-mono break-all">{`${origin}/angels/screen/${v.id}`}</div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
+
+function PlayersPanel({ v, act, onPeek }: { v: AdminView; act: Act; onPeek: (id: string) => void }) {
+  const [name, setName] = useState("");
+  const name_ = (id: string | null) => v.players.find((p) => p.id === id)?.name ?? "-";
+  const lobby = v.phase === "lobby";
+  return (
+    <aside className="flex flex-col gap-3 rounded-xl border border-stone-200 p-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-bold">플레이어 {v.players.length}명</h2>
+        <span className="text-xs text-stone-500">
+          접속 {v.players.filter((p) => p.token).length} · 생존 {v.players.filter((p) => p.alive).length}
+        </span>
+      </div>
+      {lobby && (
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await act({ type: "addPlayer", name })) setName("");
+          }}
+        >
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="이름 직접 추가 (폰 없는 학생)"
+            className="min-w-0 flex-1 rounded-lg border border-stone-300 px-2 py-1 text-sm"
+          />
+          <button className={btn}>추가</button>
+        </form>
+      )}
+      <ul className="flex flex-col gap-1">
+        {v.players.map((p, i) => (
+          <li key={p.id} className={`rounded-lg px-2 py-2 text-sm ${p.alive ? "bg-stone-50" : "bg-stone-200 text-stone-500"}`}>
+            <div className="flex items-center gap-2">
+              <span title={p.token ? "기기 연결됨" : "기기 연결 없음"}>{p.token ? "🟢" : "⚪"}</span>
+              <b className="flex-1 truncate">
+                {i + 1}. {p.name}
+              </b>
+              {!lobby && (
+                <span className="font-mono">{p.alive ? `${p.score}점` : "탈락"}</span>
+              )}
+              {p.revived && <span className="rounded bg-purple-100 px-1 text-xs text-purple-800">부활</span>}
+              {v.phase === "guess" && (
+                <span className={`rounded px-1 text-xs ${v.submittedIds.includes(p.id) ? "bg-green-100 text-green-800" : "bg-stone-200"}`}>
+                  {v.submittedIds.includes(p.id) ? "제출" : "미제출"}
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-xs text-stone-500">
+              <span className="flex-1">
+                마니또 대상 {name_(p.manitto)} · 마니악 대상 {name_(p.maniac)}
+              </span>
+              <button className="underline" onClick={() => onPeek(p.id)}>
+                보기
+              </button>
+              {p.token && (
+                <button className="underline" onClick={() => act({ type: "unbind", id: p.id }, `${p.name}의 기기 연결을 해제할까요?`)}>
+                  해제
+                </button>
+              )}
+              <button
+                className="underline"
+                onClick={() => {
+                  const n = prompt("새 이름", p.name);
+                  if (n) void act({ type: "renamePlayer", id: p.id, name: n });
+                }}
+              >
+                이름
+              </button>
+              {lobby && (
+                <button className="text-red-600 underline" onClick={() => act({ type: "removePlayer", id: p.id }, `${p.name}을(를) 삭제할까요?`)}>
+                  삭제
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
+function PhasePanel({ v, act, busy }: { v: AdminView; act: Act; busy: boolean }) {
+  const next = (extra: Record<string, unknown> = {}, confirmText?: string) =>
+    act({ type: "next", from: v.phase, ...extra }, confirmText);
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-stone-200 p-4">
+      {v.phase === "lobby" && <Lobby v={v} act={act} busy={busy} next={next} />}
+      {v.phase === "intro" && (
+        <>
+          <p>스크린에 라운드 {v.round} 화면이 떠 있습니다. PPT로 게임을 설명하세요.</p>
+          <button className={mainBtn} disabled={busy} onClick={() => next()}>
+            게임 시작
+          </button>
+        </>
+      )}
+      {v.phase === "play" && (
+        <>
+          <p>게임 진행 중입니다. 끝나면 순위를 입력하세요.</p>
+          <button className={mainBtn} disabled={busy} onClick={() => next()}>
+            게임 끝 → 순위 입력
+          </button>
+        </>
+      )}
+      {v.phase === "rank" && <RankInput v={v} busy={busy} next={next} />}
+      {v.phase === "guess" && <GuessControl v={v} act={act} busy={busy} next={next} />}
+      {v.phase === "preview" && (
+        <>
+          <p className="font-semibold">아직 스크린과 폰에는 공개되지 않았습니다. 확인 후 공개하세요. 잘못됐으면 위의 [한 단계 되돌리기].</p>
+          <ResultTable r={v.pendingView} />
+          <button className={mainBtn} disabled={busy} onClick={() => next({}, "스크린에 결과를 공개할까요?")}>
+            스크린에 결과 공개
+          </button>
+        </>
+      )}
+      {v.phase === "reveal" && (
+        <>
+          <p>스크린에 결과가 공개되었습니다. 학생들이 점수를 메모할 시간을 주세요.</p>
+          <ResultTable r={v.pendingView} />
+          <button className={mainBtn} disabled={busy} onClick={() => next()}>
+            {v.shownResult?.over ? "최종 화면으로" : `라운드 ${v.round + 1} 시작`}
+          </button>
+        </>
+      )}
+      {v.phase === "ended" && (
+        <>
+          <ResultTable r={v.pendingView} />
+          <button className={mainBtn} disabled={busy} onClick={() => act({ type: "revealEnding" })}>
+            {v.endingRevealed ? "관계도 숨기기" : "마니또·마니악 관계도 공개"}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Lobby({
+  v,
+  act,
+  busy,
+  next,
+}: {
+  v: AdminView;
+  act: Act;
+  busy: boolean;
+  next: (extra?: Record<string, unknown>, c?: string) => Promise<boolean>;
+}) {
+  return (
+    <>
+      <p>
+        학생들이 스크린 QR로 입장하면 왼쪽에 이름이 뜹니다. 다 입장하면 뽑기 결과(마니또 대상·마니악 대상)를 입력하세요.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button className={btn} onClick={() => act({ type: "randomRoles" }, "역할을 무작위로 배정할까요? (지금 입력한 내용은 덮어씁니다)")}>
+          역할 무작위 배정
+        </button>
+        {v.testMode && (
+          <button className={btn} onClick={() => act({ type: "addTestPlayers", count: 10 })}>
+            테스트 플레이어 10명 추가
+          </button>
+        )}
+      </div>
+      <table className="text-sm">
+        <thead className="text-left text-stone-500">
+          <tr>
+            <th className="py-1">이름</th>
+            <th>마니또 대상 (돕는 사람)</th>
+            <th>마니악 대상 (방해하는 사람)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {v.players.map((p) => (
+            <tr key={p.id} className="border-t border-stone-100">
+              <td className="py-1 pr-2 font-semibold">{p.name}</td>
+              {(["manitto", "maniac"] as const).map((key) => (
+                <td key={key} className="pr-2">
+                  <select
+                    value={p[key] ?? ""}
+                    onChange={(e) => act({ type: "setRole", id: p.id, key, value: e.target.value })}
+                    className="w-full rounded border border-stone-300 px-1 py-1"
+                  >
+                    <option value="">-</option>
+                    {v.players
+                      .filter((o) => o.id !== p.id)
+                      .map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name}
+                        </option>
+                      ))}
+                  </select>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {v.rolesErrors.length > 0 ? (
+        <ul className="list-disc rounded-lg bg-red-50 py-2 pl-6 text-sm text-red-700">
+          {v.rolesErrors.slice(0, 8).map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+          {v.rolesErrors.length > 8 && <li>외 {v.rolesErrors.length - 8}건</li>}
+        </ul>
+      ) : (
+        v.players.length >= 2 && <p className="text-sm text-green-700">역할 배정 조건을 모두 만족합니다.</p>
+      )}
+      <button
+        className={mainBtn}
+        disabled={busy || v.rolesErrors.length > 0 || v.players.length < 2}
+        onClick={() => next({}, `${v.players.length}명으로 게임을 시작할까요? 시작 후에는 이름 추가·역할 변경이 안 됩니다.`)}
+      >
+        게임 시작 (라운드 1)
+      </button>
+    </>
+  );
+}
+
+function RankInput({
+  v,
+  busy,
+  next,
+}: {
+  v: AdminView;
+  busy: boolean;
+  next: (extra?: Record<string, unknown>, c?: string) => Promise<boolean>;
+}) {
+  const [order, setOrder] = useState<string[]>([]);
+  const alive = v.players.filter((p) => p.alive);
+  const name = (id: string) => v.players.find((p) => p.id === id)?.name;
+  const left = alive.filter((p) => !order.includes(p.id));
+  const done = order.length === alive.length;
+  return (
+    <>
+      <p>게임 순위를 1등부터 차례로 누르세요. (생존자 {alive.length}명, 공동 순위 없음)</p>
+      <div className="flex flex-wrap gap-2">
+        {left.map((p) => (
+          <button key={p.id} className="rounded-lg bg-stone-100 px-4 py-3 text-lg font-semibold hover:bg-accent-soft" onClick={() => setOrder([...order, p.id])}>
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <ol className="flex flex-col gap-1">
+        {order.map((id, i) => (
+          <li key={id} className="flex items-center gap-3 rounded-lg bg-accent-soft px-3 py-2">
+            <b className="w-12">{i === order.length - 1 && done ? "꼴찌" : `${i + 1}등`}</b>
+            <span className="flex-1">{name(id)}</span>
+            <button className="text-sm underline" onClick={() => setOrder(order.filter((x) => x !== id))}>
+              빼기
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="flex gap-2">
+        <button className={btn} onClick={() => setOrder([])}>
+          다시 입력
+        </button>
+        {v.testMode && (
+          <button className={btn} onClick={() => setOrder([...alive.map((p) => p.id)].sort(() => Math.random() - 0.5))}>
+            무작위 순위
+          </button>
+        )}
+      </div>
+      <button
+        className={mainBtn}
+        disabled={busy || !done}
+        onClick={() =>
+          next(
+            { ranking: order },
+            `이 순위로 점수를 계산하고 추측 시간을 엽니다.\n${order.map((id, i) => `${i + 1}. ${name(id)}`).join("\n")}`,
+          )
+        }
+      >
+        순위 확정 → 추측 시간 열기
+      </button>
+    </>
+  );
+}
+
+function GuessControl({
+  v,
+  act,
+  busy,
+  next,
+}: {
+  v: AdminView;
+  act: Act;
+  busy: boolean;
+  next: (extra?: Record<string, unknown>, c?: string) => Promise<boolean>;
+}) {
+  const missing = v.players.length - v.submittedIds.length;
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        <span className="text-2xl font-bold">
+          제출 {v.submittedIds.length} / {v.players.length}
+        </span>
+        <Countdown deadline={v.guessDeadline} className="font-mono text-2xl font-bold" />
+      </div>
+      <p className="text-sm text-stone-600">
+        타이머는 스크린·폰에 보여 주기만 합니다. 마감은 아래 버튼을 눌러야 됩니다. 폰이 없는 학생은 오른쪽 플레이어 화면에서 대리 입력하세요.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {[2, 3, 5].map((m) => (
+          <button key={m} className={btn} onClick={() => act({ type: "setDeadline", minutes: m })}>
+            타이머 {m}분
+          </button>
+        ))}
+        <button className={btn} onClick={() => act({ type: "setDeadline", minutes: 0 })}>
+          타이머 끄기
+        </button>
+        {v.testMode && (
+          <button className={btn} onClick={() => act({ type: "randomGuesses" })}>
+            미제출자 무작위 추측
+          </button>
+        )}
+      </div>
+      <button
+        className={mainBtn}
+        disabled={busy}
+        onClick={() =>
+          next({}, `추측을 마감하고 결과를 계산할까요?${missing ? `\n아직 ${missing}명이 제출하지 않았습니다.` : ""}`)
+        }
+      >
+        추측 마감 → 결과 계산
+      </button>
+    </>
+  );
+}
+
+function ResultTable({ r }: { r: AdminView["pendingView"] }) {
+  if (!r) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {r.over && (
+        <div className="rounded-lg bg-accent p-3 font-bold">
+          게임 종료 · {r.winner ? `우승 ${r.winner}${r.prizeSplit ? ` (마니또 ${r.winnerManitto}와 상품 반반)` : ""}` : "우승자 없음"}
+        </div>
+      )}
+      <ol className="grid grid-cols-2 gap-1 text-sm">
+        {r.standings.map((s, i) => (
+          <li key={s.name} className="flex justify-between rounded bg-stone-100 px-3 py-1">
+            <span>
+              {i + 1}. {s.name}
+            </span>
+            <b>{s.score}</b>
+          </li>
+        ))}
+      </ol>
+      <div className="text-sm">
+        탈락: {r.eliminated.join(", ") || "없음"} · 부활: {r.revived.join(", ") || "없음"}
+      </div>
+    </div>
+  );
+}
+
+function Logs({ v }: { v: AdminView }) {
+  const [all, setAll] = useState(false);
+  const logs = all ? v.logs : v.logs.filter((l) => l.round === v.round);
+  return (
+    <section className="rounded-xl border border-stone-200 p-4">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-bold">계산 로그 (비공개)</h2>
+        <button className={btn} onClick={() => setAll((x) => !x)}>
+          {all ? "이번 라운드만" : "전체 라운드"}
+        </button>
+      </div>
+      <ul className="max-h-[480px] overflow-auto font-mono text-xs leading-relaxed">
+        {logs.length === 0 && <li className="text-stone-400">아직 기록이 없습니다.</li>}
+        {[...logs].reverse().map((l, i) => (
+          <li key={i}>
+            <span className="text-stone-400">
+              R{l.round}·{l.step}단계
+            </span>{" "}
+            {l.text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PlayerPeek({
+  api,
+  v,
+  peek,
+  setPeek,
+}: {
+  api: string;
+  v: AdminView;
+  peek: string;
+  setPeek: (id: string) => void;
+}) {
+  const { data, refresh } = usePoll<{ version: number; view: PlayerView | null }>(
+    peek ? `${api}?view=player&as=${peek}` : null,
+  );
+  return (
+    <aside className="flex flex-col gap-2 rounded-xl border border-stone-200 p-3">
+      <h2 className="font-bold">플레이어 화면 (시점 전환·대리 입력)</h2>
+      <select value={peek} onChange={(e) => setPeek(e.target.value)} className="rounded-lg border border-stone-300 px-2 py-2">
+        <option value="">플레이어 선택</option>
+        {v.players.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+      {peek && data?.view?.me.id === peek && (
+        <div className="rounded-xl border-4 border-stone-800 bg-white">
+          <PlayerScreen
+            key={peek}
+            view={data.view}
+            onGuess={async (g, round) => {
+              const r = await post(api, { type: "guess", as: peek, guess: g, round });
+              void refresh();
+              return r.error ?? null;
+            }}
+          />
+        </div>
+      )}
+    </aside>
+  );
+}
