@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { Guess } from "@/lib/angels/engine";
+import type { Input } from "@/lib/angels/minigames";
 import { PHASE_LABEL, type PlayerView } from "@/lib/angels/game";
 
 export async function post<T = { error?: string }>(url: string, body: unknown): Promise<T & { error?: string }> {
@@ -127,12 +128,16 @@ export function Countdown({ deadline, className }: { deadline: number | null; cl
 const select = "w-full rounded-lg border border-line bg-white px-3 py-3 text-base text-black";
 
 // 플레이어 폰 화면. 관리자 시점 전환에서도 그대로 쓴다.
+export type OnMini = (input: Input, step: number, stage: string) => Promise<string | null>;
+
 export function PlayerScreen({
   view,
   onGuess,
+  onMini,
 }: {
   view: PlayerView;
   onGuess: (g: Omit<Guess, "by">, round: number) => Promise<string | null>;
+  onMini: OnMini;
 }) {
   const [showRoles, setShowRoles] = useState(false);
   const { me, phase, round } = view;
@@ -177,7 +182,8 @@ export function PlayerScreen({
       </button>
 
       {phase === "lobby" && <Notice>입장 완료! 진행자가 시작할 때까지 기다려 주세요.</Notice>}
-      {(phase === "intro" || phase === "play") && <Notice>앞 화면을 봐 주세요.</Notice>}
+      {(phase === "intro" || (phase === "play" && !view.mini)) && <Notice>앞 화면을 봐 주세요.</Notice>}
+      {phase === "play" && view.mini && <MiniPanel view={view} onMini={onMini} />}
       {phase === "rank" && <Notice>게임 결과를 집계하고 있습니다.</Notice>}
       {phase === "preview" && <Notice>추측이 마감되었습니다. 결과를 계산하고 있습니다.</Notice>}
       {phase === "guess" && <GuessForm key={round} view={view} onGuess={onGuess} name={name} />}
@@ -294,6 +300,202 @@ function GuessForm({
         {busy ? "제출 중…" : mine ? "다시 제출(수정)" : "제출"}
       </button>
       {msg && <div className="text-center text-sm">{msg}</div>}
+    </div>
+  );
+}
+
+
+type MiniView = NonNullable<PlayerView["mini"]>;
+
+export function MiniResult({ last, big }: { last: { title: string; lines: string[] } | null; big?: boolean }) {
+  if (!last) return null;
+  return (
+    <div className={big ? "w-full" : "rounded-lg bg-stone-100 p-3 text-sm"}>
+      <div className={big ? "mb-3 text-center text-4xl font-black" : "mb-1 font-bold"}>{last.title}</div>
+      <ul className={big ? "grid grid-cols-1 gap-2 text-3xl md:grid-cols-2" : "space-y-0.5"}>
+        {last.lines.map((l, i) => (
+          <li key={i} className={big ? "rounded-xl bg-stone-800 px-5 py-2" : ""}>
+            {l}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MiniPanel({ view, onMini }: { view: PlayerView; onMini: OnMini }) {
+  const m = view.mini!;
+  if (!m.playing)
+    return <Notice>탈락자는 이번 게임에 참여하지 않습니다. 응원과 훈수로 마니또 대상을 도와주세요!</Notice>;
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg font-bold">{m.label}</h2>
+        <span className="text-sm text-stone-500">
+          {m.stage === "team" ? "팀 고르기" : m.step > 0 ? `${m.step}판` : ""}
+        </span>
+      </div>
+      {m.kind !== "stopwatch" && m.myScore != null && (
+        <div className="text-lg">
+          내 {m.scoreLabel}: <b>{m.myScore}</b>
+          {m.myTeam && <span className="ml-3">내 팀: <b>{m.myTeam}팀</b></span>}
+        </div>
+      )}
+      {m.open ? (
+        <MiniInput key={`${m.stage}-${m.step}`} m={m} onMini={onMini} />
+      ) : (
+        <div className="rounded-lg bg-stone-100 px-3 py-4 text-center">
+          {m.last ? "결과는 앞 화면에서도 볼 수 있어요." : "진행자가 시작할 때까지 기다려 주세요."}
+        </div>
+      )}
+      {!m.open && <MiniResult last={m.last} />}
+    </div>
+  );
+}
+
+const choiceBtn = (on: boolean) =>
+  `flex-1 rounded-xl border-2 px-3 py-6 text-xl font-black ${on ? "border-stone-900 bg-accent text-black" : "border-stone-300 bg-white"}`;
+
+function MiniInput({ m, onMini }: { m: MiniView; onMini: OnMini }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState<Input>(m.myInput ?? {});
+  const send = async (input: Input) => {
+    setBusy(true);
+    const err = await onMini(input, m.step, m.stage);
+    setBusy(false);
+    setMsg(err ?? "제출했습니다. 마감 전까지 바꿀 수 있어요.");
+    return err;
+  };
+  const mine = m.myInput;
+
+  if (m.kind === "stopwatch") return <Stopwatch m={m} send={send} msg={msg} />;
+
+  if (m.kind === "zones" || m.kind === "dilemma") {
+    const opts: [keyof Input, string, string][] =
+      m.kind === "zones"
+        ? [["zone", "A", "A 구역 (100점)"], ["zone", "B", "B 구역 (200점)"]]
+        : m.stage === "team"
+          ? [["team", "A", "A팀"], ["team", "B", "B팀"]]
+          : [["act", "coop", "협력"], ["act", "betray", "배신"]];
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex gap-2">
+          {opts.map(([k, val, label]) => (
+            <button
+              key={val}
+              disabled={busy}
+              className={choiceBtn((mine as Record<string, unknown> | null)?.[k] === val)}
+              onClick={() => send({ [k]: val })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="text-center text-sm">{msg ?? (mine ? "제출 완료. 다시 눌러 바꿀 수 있어요." : "하나를 누르세요.")}</p>
+      </div>
+    );
+  }
+
+  if (m.kind === "scale")
+    return (
+      <div className="flex flex-col gap-2">
+        {(["bless", "curse"] as const).map((k) => (
+          <label key={k} className="flex flex-col gap-1 text-sm font-semibold">
+            {k === "bless" ? "축복 (+3점) 줄 사람" : "저주 (-3점) 줄 사람"}
+            <select className={select} value={pick[k] ?? ""} onChange={(e) => setPick({ ...pick, [k]: e.target.value })}>
+              <option value="">선택</option>
+              {m.others
+                .filter((o) => o.id !== (k === "bless" ? pick.curse : pick.bless))
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+        ))}
+        <button
+          disabled={busy || !pick.bless || !pick.curse}
+          onClick={() => send({ bless: pick.bless, curse: pick.curse })}
+          className="rounded-lg bg-accent py-3 text-lg font-bold text-black disabled:opacity-40"
+        >
+          {mine ? "다시 제출(수정)" : "제출"}
+        </button>
+        <p className="text-center text-sm">{msg ?? (mine ? "제출 완료" : "")}</p>
+      </div>
+    );
+
+  // hilo
+  const coins = m.myScore ?? 0;
+  const bet = Math.min(Math.max(1, pick.bet ?? 1), Math.max(1, coins));
+  if (coins <= 0) return <p className="text-center">코인이 없어 베팅할 수 없습니다.</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="text-center">
+        지금 숫자 <div className="text-6xl font-black">{m.number}</div>
+        <span className="text-sm text-stone-500">다음 숫자가 더 클까요, 작을까요?</span>
+      </div>
+      <div className="flex gap-2">
+        {(["high", "low"] as const).map((d) => (
+          <button key={d} className={choiceBtn(pick.dir === d)} onClick={() => setPick({ ...pick, dir: d })}>
+            {d === "high" ? "HIGH ▲" : "LOW ▼"}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-center gap-3">
+        <button className="h-12 w-12 rounded-full bg-stone-200 text-2xl" onClick={() => setPick({ ...pick, bet: bet - 1 })}>
+          −
+        </button>
+        <span className="w-24 text-center text-3xl font-black">{bet}개</span>
+        <button className="h-12 w-12 rounded-full bg-stone-200 text-2xl" onClick={() => setPick({ ...pick, bet: bet + 1 })}>
+          +
+        </button>
+        <button className="rounded-lg bg-stone-200 px-3 py-2 text-sm font-bold" onClick={() => setPick({ ...pick, bet: coins })}>
+          올인
+        </button>
+      </div>
+      <button
+        disabled={busy || !pick.dir}
+        onClick={() => send({ dir: pick.dir, bet })}
+        className="rounded-lg bg-accent py-3 text-lg font-bold text-black disabled:opacity-40"
+      >
+        {mine ? "다시 베팅(수정)" : "베팅"}
+      </button>
+      <p className="text-center text-sm">
+        {msg ?? (mine ? `베팅 완료: ${mine.dir === "high" ? "HIGH" : "LOW"} ${mine.bet}개` : "")}
+      </p>
+    </div>
+  );
+}
+
+function Stopwatch({ m, send, msg }: { m: MiniView; send: (i: Input) => Promise<string | null>; msg: string | null }) {
+  const start = useRef<number | null>(null);
+  const [running, setRunning] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (m.myInput) return <p className="rounded-lg bg-green-100 py-6 text-center text-lg font-bold">기록 완료! 결과는 마감 후 공개됩니다.</p>;
+  return (
+    <div className="flex flex-col gap-3 text-center">
+      <div>
+        목표 <b className="text-3xl">{(m.target / 1000).toFixed(2)}초</b>
+      </div>
+      <p className="text-sm text-stone-500">눈을 감고 시작을 누른 뒤, 목표 시간이 됐다고 생각할 때 정지를 누르세요. 기회는 한 번입니다.</p>
+      <button
+        className={`rounded-full py-16 text-4xl font-black ${running ? "bg-red-600 text-white" : "bg-accent text-black"}`}
+        onClick={async () => {
+          if (!running) {
+            start.current = performance.now();
+            setRunning(true);
+            return;
+          }
+          const ms = performance.now() - (start.current ?? performance.now());
+          setRunning(false);
+          setErr(await send({ ms }));
+        }}
+      >
+        {running ? "정지" : "시작"}
+      </button>
+      {(err ?? (running ? null : msg)) && <p className="text-sm">{err ?? msg}</p>}
     </div>
   );
 }

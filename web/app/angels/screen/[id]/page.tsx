@@ -4,7 +4,7 @@ import { use } from "react";
 
 import type { ScreenView } from "@/lib/angels/game";
 
-import { Countdown, OfflineBar, Qr, TestBadge, useOrigin, usePoll } from "../../shared";
+import { Countdown, MiniResult, OfflineBar, Qr, TestBadge, useOrigin, usePoll } from "../../shared";
 
 export default function ScreenPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -70,13 +70,53 @@ function Body({ v, joinUrl }: { v: ScreenView; joinUrl: string }) {
           </div>
         </Big>
       );
-    case "play":
+    case "play": {
+      const m = v.mini;
+      if (!m || (m.step === 0 && !m.open && !m.last))
+        return (
+          <Big>
+            <RoundTitle v={v} />
+            <p className="text-5xl font-black text-accent">{m?.label ?? "게임 진행 중"}</p>
+          </Big>
+        );
       return (
-        <Big>
-          <RoundTitle v={v} />
-          <p className="text-4xl text-stone-300">게임 진행 중</p>
-        </Big>
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 p-8">
+          <div className="flex items-baseline gap-4">
+            <span className="text-5xl font-black text-accent">{m.label}</span>
+            <span className="text-3xl text-stone-300">{m.stage === "team" ? "팀 고르기" : `${m.step}판`}</span>
+          </div>
+          {m.open ? (
+            <>
+              {m.kind === "stopwatch" && <div className="text-8xl font-black">목표 {(m.target / 1000).toFixed(2)}초</div>}
+              {m.kind === "hilo" && (
+                <div className="text-center">
+                  <div className="text-3xl text-stone-300">지금 숫자</div>
+                  <div className="text-[10rem] leading-none font-black">{m.number}</div>
+                </div>
+              )}
+              <p className="text-5xl font-bold">폰에서 입력하세요</p>
+              <p className="text-4xl text-stone-300">
+                입력 {m.submitted} / {m.total}명
+              </p>
+            </>
+          ) : (
+            <MiniResult last={m.last} big />
+          )}
+          {m.board && (
+            <div className="w-full">
+              <div className="mb-2 text-2xl text-stone-400">현재 {m.scoreLabel}</div>
+              <div className="flex flex-wrap gap-2 text-2xl">
+                {m.board.map((b) => (
+                  <span key={b.name} className="rounded-lg bg-stone-800 px-4 py-2">
+                    {b.name} <b className="text-accent">{b.score}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       );
+    }
     case "rank":
     case "preview":
       return (

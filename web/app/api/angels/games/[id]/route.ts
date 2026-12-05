@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 
 import type { Guess } from "@/lib/angels/engine";
+import type { Input } from "@/lib/angels/minigames";
 import {
   adminAction,
   adminView,
   joinAction,
   playerGuess,
+  playerMini,
   playerView,
   screenView,
   type GameState,
@@ -71,6 +73,20 @@ export async function POST(req: Request, { params }: Ctx) {
           const pid = body.as && admin ? String(body.as) : tokenOwner(s, String(body.token ?? ""));
           if (!pid) return "접속 정보가 없습니다. 다시 입장하세요.";
           return playerGuess(s, pid, guess, round);
+        },
+        (x) => !x,
+      );
+      if (!r) return json({ error: "게임을 찾을 수 없습니다." }, 404);
+      return r.result ? json({ error: r.result }, 400) : json({ ok: true });
+    }
+
+    if (type === "mini") {
+      const r = await mutateGame(
+        id,
+        (s) => {
+          const pid = body.as && admin ? String(body.as) : tokenOwner(s, String(body.token ?? ""));
+          if (!pid) return "접속 정보가 없습니다. 다시 입장하세요.";
+          return playerMini(s, pid, body.input as Input, Number(body.step), String(body.stage ?? ""));
         },
         (x) => !x,
       );

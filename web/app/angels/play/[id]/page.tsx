@@ -49,6 +49,11 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
               void refresh();
               return r.error ?? null;
             }}
+            onMini={async (input, step, stage) => {
+              const r = await post(api, { type: "mini", token, input, step, stage });
+              void refresh();
+              return r.error ?? null;
+            }}
           />
         </>
       ) : (

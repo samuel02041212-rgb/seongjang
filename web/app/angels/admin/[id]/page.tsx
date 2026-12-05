@@ -4,7 +4,7 @@ import { use, useState } from "react";
 
 import { PHASE_LABEL, type AdminView, type PlayerView } from "@/lib/angels/game";
 
-import { Countdown, OfflineBar, PlayerScreen, Qr, TestBadge, post, useOrigin, usePoll } from "../../shared";
+import { Countdown, MiniResult, OfflineBar, PlayerScreen, Qr, TestBadge, post, useOrigin, usePoll } from "../../shared";
 
 type Resp = { version: number; view: AdminView };
 type Act = (body: Record<string, unknown>, confirmText?: string) => Promise<boolean>;
@@ -186,6 +186,11 @@ function PlayersPanel({ v, act, onPeek }: { v: AdminView; act: Act; onPeek: (id:
                 <span className="font-mono">{p.alive ? `${p.score}점` : "탈락"}</span>
               )}
               {p.revived && <span className="rounded bg-purple-100 px-1 text-xs text-purple-800">부활</span>}
+              {v.phase === "play" && v.miniView?.open && (
+                <span className={`rounded px-1 text-xs ${v.miniSubmitted.includes(p.id) ? "bg-green-100 text-green-800" : "bg-stone-200"}`}>
+                  {v.miniSubmitted.includes(p.id) ? "입력" : "미입력"}
+                </span>
+              )}
               {v.phase === "guess" && (
                 <span className={`rounded px-1 text-xs ${v.submittedIds.includes(p.id) ? "bg-green-100 text-green-800" : "bg-stone-200"}`}>
                   {v.submittedIds.includes(p.id) ? "제출" : "미제출"}
@@ -241,14 +246,7 @@ function PhasePanel({ v, act, busy }: { v: AdminView; act: Act; busy: boolean })
           </button>
         </>
       )}
-      {v.phase === "play" && (
-        <>
-          <p>게임 진행 중입니다. 끝나면 순위를 입력하세요.</p>
-          <button className={mainBtn} disabled={busy} onClick={() => next()}>
-            게임 끝 → 순위 입력
-          </button>
-        </>
-      )}
+      {v.phase === "play" && <MiniControl v={v} act={act} busy={busy} next={next} />}
       {v.phase === "rank" && <RankInput v={v} busy={busy} next={next} />}
       {v.phase === "guess" && <GuessControl v={v} act={act} busy={busy} next={next} />}
       {v.phase === "preview" && (
@@ -371,14 +369,19 @@ function RankInput({
   busy: boolean;
   next: (extra?: Record<string, unknown>, c?: string) => Promise<boolean>;
 }) {
-  const [order, setOrder] = useState<string[]>([]);
   const alive = v.players.filter((p) => p.alive);
+  const [order, setOrder] = useState<string[]>(() =>
+    v.suggestedRanking.length === alive.length ? v.suggestedRanking : [],
+  );
   const name = (id: string) => v.players.find((p) => p.id === id)?.name;
   const left = alive.filter((p) => !order.includes(p.id));
   const done = order.length === alive.length;
   return (
     <>
-      <p>게임 순위를 1등부터 차례로 누르세요. (생존자 {alive.length}명, 공동 순위 없음)</p>
+      <p>
+        게임 순위를 1등부터 차례로 누르세요. (생존자 {alive.length}명, 공동 순위 없음)
+        {v.suggestedRanking.length === alive.length && " 게임 결과로 자동 입력했습니다. 확인만 하세요."}
+      </p>
       <div className="flex flex-wrap gap-2">
         {left.map((p) => (
           <button key={p.id} className="rounded-lg bg-stone-100 px-4 py-3 text-lg font-semibold hover:bg-accent-soft" onClick={() => setOrder([...order, p.id])}>
@@ -561,9 +564,137 @@ function PlayerPeek({
               void refresh();
               return r.error ?? null;
             }}
+            onMini={async (input, step, stage) => {
+              const r = await post(api, { type: "mini", as: peek, input, step, stage });
+              void refresh();
+              return r.error ?? null;
+            }}
           />
         </div>
       )}
     </aside>
+  );
+}
+
+const KINDS: [string, string][] = [
+  ["stopwatch", "스톱워치"],
+  ["zones", "풍요와 기근"],
+  ["dilemma", "죄수의 딜레마"],
+  ["scale", "신의 저울"],
+  ["hilo", "하이로우 코인 베팅"],
+];
+
+function MiniControl({
+  v,
+  act,
+  busy,
+  next,
+}: {
+  v: AdminView;
+  act: Act;
+  busy: boolean;
+  next: (extra?: Record<string, unknown>, c?: string) => Promise<boolean>;
+}) {
+  const m = v.miniView;
+  const [sec, setSec] = useState("");
+  if (!m)
+    return (
+      <button className={mainBtn} disabled={busy} onClick={() => next()}>
+        게임 끝 → 순위 입력
+      </button>
+    );
+  const fresh = m.step === 0 && !m.open && !m.last;
+  const missing = m.total - m.submitted;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <select
+          value={m.kind}
+          disabled={!fresh}
+          onChange={(e) => act({ type: "miniKind", kind: e.target.value })}
+          className="rounded-lg border border-stone-300 px-2 py-2 text-lg font-bold"
+        >
+          {KINDS.map(([k, l]) => (
+            <option key={k} value={k}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <span className="text-lg">
+          {m.stage === "team" ? "팀 고르기 단계" : `${m.step}판 ${m.open ? "입력 중" : m.step ? "마감됨" : "시작 전"}`}
+        </span>
+        {m.open && (
+          <span className="text-2xl font-bold">
+            입력 {m.submitted} / {m.total}
+          </span>
+        )}
+      </div>
+      {m.kind === "stopwatch" && !m.open && (
+        <div className="flex items-center gap-2 text-sm">
+          목표 {(m.target / 1000).toFixed(2)}초 →
+          <input
+            value={sec}
+            onChange={(e) => setSec(e.target.value)}
+            placeholder="예: 7.77"
+            className="w-24 rounded border border-stone-300 px-2 py-1"
+          />
+          <button className={btn} onClick={() => act({ type: "miniTarget", seconds: Number(sec) })}>
+            목표 바꾸기
+          </button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {m.open ? (
+          <button
+            className={mainBtn}
+            disabled={busy}
+            onClick={() =>
+              act({ type: "miniClose" }, `입력을 마감하고 결과를 스크린에 보여 줄까요?${missing ? `\n아직 ${missing}명이 입력하지 않았습니다.` : ""}`)
+            }
+          >
+            입력 마감 → 결과 보기
+          </button>
+        ) : (
+          <button className={mainBtn} disabled={busy} onClick={() => act({ type: "miniOpen" })}>
+            {m.stage === "team" ? "팀 선택 입력 열기" : `${m.step + 1}판 입력 열기`}
+          </button>
+        )}
+        {m.open && v.testMode && (
+          <button className={btn} onClick={() => act({ type: "miniRandom" })}>
+            미입력자 무작위 입력
+          </button>
+        )}
+        {!fresh && (
+          <button className={btn} onClick={() => act({ type: "miniReset" }, "이 게임의 점수를 모두 지우고 처음부터 할까요?")}>
+            게임 처음부터
+          </button>
+        )}
+      </div>
+      <MiniResult last={m.last} />
+      {v.miniScores.length > 0 && m.last && (
+        <div>
+          <div className="mb-1 text-sm font-bold">
+            현재 {m.scoreLabel} 순위 (이대로 게임 순위가 자동 입력됩니다)
+          </div>
+          <ol className="grid grid-cols-2 gap-1 text-sm">
+            {v.miniScores.map((s, i) => (
+              <li key={s.id} className="flex justify-between rounded bg-stone-100 px-3 py-1">
+                <span>
+                  {i + 1}. {s.name}
+                </span>
+                <b>{m.kind === "stopwatch" ? `${(s.score / 1000).toFixed(3)}초` : s.score}</b>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <button
+        className={`${mainBtn} bg-stone-900 text-white`}
+        disabled={busy || m.open}
+        onClick={() => next({}, "게임을 끝내고 순위 입력으로 넘어갈까요?")}
+      >
+        게임 끝 → 순위 입력
+      </button>
+    </>
   );
 }

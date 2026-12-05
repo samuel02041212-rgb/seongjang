@@ -12,6 +12,19 @@ import {
   type Player,
   type RoundResult,
 } from "./engine";
+import {
+  KIND_BY_ROUND,
+  KIND_LABEL,
+  SCORE_LABEL,
+  closeMini,
+  miniRanking,
+  newMini,
+  openMini,
+  submitMini,
+  type Input,
+  type Kind,
+  type Mini,
+} from "./minigames";
 
 export type Phase = "lobby" | "intro" | "play" | "rank" | "guess" | "preview" | "reveal" | "ended";
 
@@ -43,6 +56,7 @@ export type GameState = {
   pendingResult: RoundResult | null;
   shownResult: RoundResult | null;
   endingRevealed: boolean;
+  mini?: Mini | null;
   history: string[];
 };
 
@@ -64,9 +78,12 @@ export function newGame(id: string, title: string): GameState {
     pendingResult: null,
     shownResult: null,
     endingRevealed: false,
+    mini: null,
     history: [],
   };
 }
+
+const aliveIds = (s: GameState) => s.players.filter((p) => p.alive).map((p) => p.id);
 
 const rid = () => Math.random().toString(36).slice(2, 10);
 const byName = (s: GameState, name: string) =>
@@ -233,6 +250,54 @@ export function adminAction(s: GameState, a: Action): string | null {
     }
     case "next":
       return next(s, a);
+    case "miniKind": {
+      if (s.phase !== "play") return "게임 진행 단계에서만 바꿀 수 있습니다.";
+      if (s.mini && (s.mini.step > 0 || s.mini.open || s.mini.last))
+        return "이미 시작한 게임입니다. [게임 처음부터]를 먼저 누르세요.";
+      s.mini = newMini(str("kind") as Kind, aliveIds(s));
+      return null;
+    }
+    case "miniReset": {
+      if (s.phase !== "play" || !s.mini) return "게임 진행 단계에서만 가능합니다.";
+      s.mini = newMini(s.mini.kind, aliveIds(s));
+      return null;
+    }
+    case "miniTarget": {
+      const sec = Number(a.seconds);
+      if (!s.mini || s.mini.kind !== "stopwatch" || !(sec > 0 && sec < 600)) return "목표 시간을 확인하세요.";
+      if (s.mini.open) return "입력 중에는 바꿀 수 없습니다.";
+      s.mini.target = Math.round(sec * 1000);
+      return null;
+    }
+    case "miniOpen":
+      if (s.phase !== "play" || !s.mini) return "게임 진행 단계가 아닙니다.";
+      return openMini(s.mini);
+    case "miniClose": {
+      if (s.phase !== "play" || !s.mini) return "게임 진행 단계가 아닙니다.";
+      if (!s.mini.open) return "입력을 받고 있지 않습니다.";
+      snapshot(s);
+      return closeMini(s.mini, (id) => nameOf(s, id));
+    }
+    case "miniFor":
+      return playerMini(s, str("id"), a.input as Input, Number(a.step), String(a.stage ?? ""));
+    case "miniRandom": {
+      const m = s.mini;
+      if (s.phase !== "play" || !m?.open) return "입력 중이 아닙니다.";
+      const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+      for (const id of m.players) {
+        if (m.inputs[id]) continue;
+        const others = m.players.filter((x) => x !== id);
+        const bless = pick(others);
+        const input: Input =
+          m.kind === "stopwatch" ? { ms: m.target + Math.round((Math.random() - 0.5) * 2000) }
+          : m.kind === "zones" ? { zone: pick(["A", "B"] as const) }
+          : m.kind === "dilemma" ? (m.stage === "team" ? { team: pick(["A", "B"] as const) } : { act: pick(["coop", "betray"] as const) })
+          : m.kind === "scale" ? { bless, curse: pick(others.filter((x) => x !== bless)) }
+          : { dir: pick(["high", "low"] as const), bet: 1 + Math.floor(Math.random() * Math.max(1, m.scores[id])) };
+        submitMini(m, id, input);
+      }
+      return null;
+    }
   }
   return "알 수 없는 동작입니다.";
 }
@@ -253,8 +318,10 @@ function next(s: GameState, a: Action): string | null {
     case "intro":
       snapshot(s);
       s.phase = "play";
+      s.mini = newMini(KIND_BY_ROUND[s.round - 1] ?? "stopwatch", aliveIds(s));
       return null;
     case "play":
+      if (s.mini?.open) return "게임 입력을 먼저 마감하세요.";
       snapshot(s);
       s.phase = "rank";
       return null;
@@ -336,6 +403,36 @@ export function joinAction(s: GameState, name: string, token: string): { id?: st
   return { id: r.id };
 }
 
+// step·stage는 플레이어 화면이 보고 있던 판. 그 사이 판이 바뀌었으면 거절한다.
+export function playerMini(s: GameState, id: string, input: Input, step: number, stage: string) {
+  const m = s.mini;
+  if (s.phase !== "play" || !m) return "지금은 게임 입력 시간이 아닙니다.";
+  if (step !== m.step || stage !== m.stage) return "판이 바뀌었습니다. 화면을 다시 확인하세요.";
+  return submitMini(m, id, input);
+}
+
+function miniPublic(s: GameState) {
+  const m = s.mini;
+  if (!m) return null;
+  return {
+    kind: m.kind,
+    label: KIND_LABEL[m.kind],
+    scoreLabel: SCORE_LABEL[m.kind],
+    stage: m.stage,
+    step: m.step,
+    open: m.open,
+    target: m.target,
+    number: m.kind === "hilo" ? m.number : null,
+    submitted: Object.keys(m.inputs).length,
+    total: m.players.length,
+    last: m.last,
+    board:
+      m.kind === "scale" || m.kind === "hilo"
+        ? [...m.players].sort((a, b) => m.scores[b] - m.scores[a]).map((id) => ({ name: nameOf(s, id), score: m.scores[id] }))
+        : null,
+  };
+}
+
 export function playerGuess(s: GameState, id: string, g: Guess, round: number) {
   return submitGuess(s, { ...g, by: id }, round);
 }
@@ -363,6 +460,7 @@ export function screenView(s: GameState) {
     submitted: s.phase === "guess" ? Object.keys(currentGuesses(s)).length : 0,
     total: s.players.length,
     deadline: s.guessDeadline,
+    mini: s.phase === "play" ? miniPublic(s) : null,
     result: showResult ? resultView(s, s.shownResult) : null,
     ending:
       s.phase === "ended" && s.endingRevealed
@@ -397,6 +495,17 @@ export function playerView(s: GameState, id: string) {
     blocked: s.eliminations.filter((e) => e.by === id).map((e) => e.player),
     myGuess: s.phase === "guess" ? mine : null,
     deadline: s.guessDeadline,
+    mini:
+      s.phase === "play" && s.mini
+        ? {
+            ...miniPublic(s)!,
+            playing: s.mini.players.includes(id),
+            myInput: s.mini.inputs[id] ?? null,
+            myScore: s.mini.scores[id] ?? null,
+            myTeam: s.mini.teams[id] ?? null,
+            others: s.mini.players.filter((x) => x !== id).map((x) => ({ id: x, name: nameOf(s, x) })),
+          }
+        : null,
     roundNews: r && {
       eliminatedMe: r.eliminated.includes(id),
       revivedMe: r.revived.includes(id),
@@ -414,6 +523,12 @@ export function adminView(s: GameState) {
     rolesErrors: s.phase === "lobby" ? rolesErrors(s.players) : [],
     submittedIds: Object.keys(currentGuesses(s)),
     screenPreview: screenView(s),
+    miniView: miniPublic(s),
+    miniSubmitted: s.mini ? Object.keys(s.mini.inputs) : [],
+    miniScores: s.mini
+      ? miniRanking(s.mini, s.mini.players, s.rankings["1"] ?? []).map((id) => ({ id, name: nameOf(s, id), score: s.mini!.scores[id] }))
+      : [],
+    suggestedRanking: s.mini?.last && (s.phase === "rank" || s.phase === "play") ? miniRanking(s.mini, aliveIds(s), s.rankings["1"] ?? []) : [],
     pendingView: resultView(s, s.pendingResult),
   };
 }
