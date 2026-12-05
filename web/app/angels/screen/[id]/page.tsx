@@ -94,10 +94,24 @@ function Body({ v, joinUrl }: { v: ScreenView; joinUrl: string }) {
                   <div className="text-[10rem] leading-none font-black">{m.number}</div>
                 </div>
               )}
-              <p className="text-5xl font-bold">폰에서 입력하세요</p>
-              <p className="text-4xl text-stone-300">
-                입력 {m.submitted} / {m.total}명
-              </p>
+              {m.kind === "puzzle" ? (
+                <>
+                  <p className="max-w-4xl text-center text-3xl leading-relaxed">
+                    1~6층 아파트에 A~F 여섯 명이 한 층에 한 명씩 삽니다. 단서는 판마다 하나씩!
+                  </p>
+                  <p className="text-5xl font-bold">폰에서 단서를 하나 여세요</p>
+                  <p className="text-4xl text-stone-300">
+                    단서 연 사람 {m.submitted} / {m.total}명 · 정답 제출 {m.answered}명
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-5xl font-bold">폰에서 입력하세요</p>
+                  <p className="text-4xl text-stone-300">
+                    입력 {m.submitted} / {m.total}명
+                  </p>
+                </>
+              )}
             </>
           ) : (
             <MiniResult last={m.last} big />

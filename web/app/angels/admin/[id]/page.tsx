@@ -578,6 +578,7 @@ function PlayerPeek({
 
 const KINDS: [string, string][] = [
   ["stopwatch", "스톱워치"],
+  ["puzzle", "아파트 단서 거래전"],
   ["zones", "풍요와 기근"],
   ["dilemma", "죄수의 딜레마"],
   ["scale", "신의 저울"],
@@ -628,6 +629,7 @@ function MiniControl({
             입력 {m.submitted} / {m.total}
           </span>
         )}
+        {m.kind === "puzzle" && <span className="text-lg">정답 제출 {m.answered}명 (8개 단서, 4판 권장)</span>}
       </div>
       {m.kind === "stopwatch" && !m.open && (
         <div className="flex items-center gap-2 text-sm">
@@ -664,6 +666,11 @@ function MiniControl({
             미입력자 무작위 입력
           </button>
         )}
+        {m.kind === "puzzle" && m.step > 0 && !m.open && !m.revealed && (
+          <button className={btn} onClick={() => act({ type: "miniReveal" }, "정답과 순위를 스크린에 공개할까요? 공개 후에는 정답을 낼 수 없습니다.")}>
+            정답·순위 공개
+          </button>
+        )}
         {!fresh && (
           <button className={btn} onClick={() => act({ type: "miniReset" }, "이 게임의 점수를 모두 지우고 처음부터 할까요?")}>
             게임 처음부터
@@ -682,7 +689,9 @@ function MiniControl({
                 <span>
                   {i + 1}. {s.name}
                 </span>
-                <b>{m.kind === "stopwatch" ? `${(s.score / 1000).toFixed(3)}초` : s.score}</b>
+                <b>
+                  {m.kind === "stopwatch" ? `${(s.score / 1000).toFixed(3)}초` : m.kind === "puzzle" ? (s.score < 0 ? "미제출" : `${s.score}/6`) : s.score}
+                </b>
               </li>
             ))}
           </ol>

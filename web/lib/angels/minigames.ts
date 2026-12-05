@@ -1,22 +1,44 @@
 // 라운드별 미니게임 (순수 함수). 결과로 게임 순위(1등~꼴찌)를 만든다.
 
-export type Kind = "stopwatch" | "zones" | "dilemma" | "scale" | "hilo";
+export type Kind = "stopwatch" | "puzzle" | "zones" | "dilemma" | "scale" | "hilo";
 
 export const KIND_LABEL: Record<Kind, string> = {
   stopwatch: "스톱워치",
+  puzzle: "아파트 단서 거래전",
   zones: "풍요와 기근",
   dilemma: "죄수의 딜레마",
   scale: "신의 저울",
   hilo: "하이로우 코인 베팅",
 };
-export const KIND_BY_ROUND: Kind[] = ["stopwatch", "zones", "dilemma", "scale", "hilo"];
+export const KIND_BY_ROUND: Kind[] = ["stopwatch", "puzzle", "dilemma", "scale", "hilo"];
 export const SCORE_LABEL: Record<Kind, string> = {
   stopwatch: "누적 오차",
+  puzzle: "맞힌 층 수",
   zones: "승점",
   dilemma: "점수",
   scale: "점수",
   hilo: "코인",
 };
+
+// 정답이 하나뿐이고, 단서를 하나라도 빼면 답이 여러 개가 되도록 검증한 퍼즐 (단서 아무 4개로는 답이 24개 이상 남음)
+export const PUZZLE = {
+  intro: "1층부터 6층까지 있는 아파트에 A, B, C, D, E, F 여섯 사람이 한 층에 한 명씩 삽니다. 누가 몇 층에 사는지 맞혀 보세요.",
+  people: ["A", "B", "C", "D", "E", "F"],
+  floors: 6,
+  answer: { A: 4, B: 2, C: 5, D: 3, E: 6, F: 1 } as Record<string, number>,
+  clues: [
+    "D는 홀수 층에 삽니다.",
+    "E는 C보다 위층에 삽니다.",
+    "A는 C와 F 사이 층에 삽니다.",
+    "E와 F는 바로 위아래 층에 살지 않습니다.",
+    "A와 F는 바로 위아래 층에 살지 않습니다.",
+    "A와 E는 바로 위아래 층에 살지 않습니다.",
+    "C는 D보다 위층에 삽니다.",
+    "D와 F는 바로 위아래 층에 살지 않습니다.",
+  ],
+};
+
+type Answer = { floors: Record<string, number>; at: number; step: number };
 
 export type Input = {
   ms?: number; // stopwatch
@@ -27,6 +49,8 @@ export type Input = {
   curse?: string;
   dir?: "high" | "low"; // hilo
   bet?: number;
+  clue?: number; // puzzle: 이번 판에 열 단서 번호
+  answer?: Record<string, number>; // puzzle: 정답 제출 (게임 중 한 번)
 };
 
 export type Mini = {
@@ -43,6 +67,9 @@ export type Mini = {
   number: number;
   target: number; // 스톱워치 목표(ms)
   last: { title: string; lines: string[] } | null;
+  unlocked?: Record<string, number[]>;
+  answers?: Record<string, Answer>;
+  revealed?: boolean;
 };
 
 const rand100 = () => 1 + Math.floor(Math.random() * 100);
@@ -64,7 +91,52 @@ export function newMini(kind: Kind, players: string[]): Mini {
     number: rand100(),
     target: 7770,
     last: null,
+    unlocked: {},
+    answers: {},
+    revealed: false,
   };
+}
+
+// 퍼즐 점수: 맞힌 층 수 (미제출 -1)
+export function miniScore(m: Mini, id: string): number {
+  if (m.kind !== "puzzle") return m.scores[id] ?? 0;
+  const a = m.answers?.[id];
+  if (!a) return -1;
+  return PUZZLE.people.filter((p) => a.floors[p] === PUZZLE.answer[p]).length;
+}
+
+function puzzleError(m: Mini, id: string, x: Input): string | null {
+  if (!m.players.includes(id)) return "이 게임 참가자가 아닙니다.";
+  if (x.answer) {
+    if (m.revealed) return "정답이 이미 공개되었습니다.";
+    if (m.step < 1) return "첫 판이 시작된 뒤에 제출할 수 있습니다.";
+    if (m.answers?.[id]) return "정답은 한 번만 제출할 수 있습니다.";
+    const floors = PUZZLE.people.map((p) => Number(x.answer![p]));
+    if (floors.some((f) => !Number.isInteger(f) || f < 1 || f > PUZZLE.floors) || new Set(floors).size !== floors.length)
+      return "여섯 사람에게 서로 다른 층을 하나씩 정해 주세요.";
+    return null;
+  }
+  if (!m.open) return "지금은 단서를 열 수 있는 시간이 아닙니다.";
+  if (m.inputs[id]) return "이번 판에는 이미 단서를 열었습니다.";
+  const i = Number(x.clue);
+  if (!Number.isInteger(i) || i < 0 || i >= PUZZLE.clues.length) return "단서를 고르세요.";
+  if (m.unlocked?.[id]?.includes(i)) return "이미 연 단서입니다.";
+  return null;
+}
+
+export function revealPuzzle(m: Mini, name: (id: string) => string): string | null {
+  if (m.kind !== "puzzle") return "단서 거래전에서만 쓸 수 있습니다.";
+  if (m.open) return "입력을 먼저 마감하세요.";
+  m.revealed = true;
+  const order = miniRanking(m, m.players, []);
+  m.last = {
+    title: `정답: ${PUZZLE.people.map((p) => `${p} ${PUZZLE.answer[p]}층`).join(" · ")}`,
+    lines: order.map((id, i) => {
+      const a = m.answers?.[id];
+      return a ? `${i + 1}. ${name(id)}: ${miniScore(m, id)}/6 (${a.step}판째 제출)` : `${i + 1}. ${name(id)}: 미제출`;
+    }),
+  };
+  return null;
 }
 
 export function openMini(m: Mini): string | null {
@@ -77,6 +149,7 @@ export function openMini(m: Mini): string | null {
 }
 
 export function miniInputError(m: Mini, id: string, x: Input): string | null {
+  if (m.kind === "puzzle") return puzzleError(m, id, x);
   if (!m.open) return "지금은 입력 시간이 아닙니다.";
   if (!m.players.includes(id)) return "이 게임 참가자가 아닙니다.";
   if (m.kind === "stopwatch") {
@@ -106,6 +179,16 @@ export function miniInputError(m: Mini, id: string, x: Input): string | null {
 export function submitMini(m: Mini, id: string, x: Input, now = Date.now()): string | null {
   const err = miniInputError(m, id, x);
   if (err) return err;
+  if (m.kind === "puzzle") {
+    if (x.answer) {
+      m.answers = { ...m.answers, [id]: { floors: Object.fromEntries(PUZZLE.people.map((p) => [p, Number(x.answer![p])])), at: now, step: m.step } };
+      return null;
+    }
+    m.unlocked = { ...m.unlocked, [id]: [...(m.unlocked?.[id] ?? []), Number(x.clue)] };
+    m.inputs[id] = { clue: Number(x.clue) };
+    m.submittedAt[id] = now;
+    return null;
+  }
   const clean: Input =
     m.kind === "stopwatch" ? { ms: Math.round(Number(x.ms)) }
     : m.kind === "zones" ? { zone: x.zone }
@@ -125,6 +208,13 @@ export function closeMini(m: Mini, name: (id: string) => string): string | null 
   m.open = false;
   const ids = m.players;
   const lines: string[] = [];
+
+  if (m.kind === "puzzle") {
+    const opened = ids.filter((id) => m.inputs[id]).length;
+    const answered = ids.filter((id) => m.answers?.[id]).length;
+    m.last = { title: `${m.step}판 마감`, lines: [`이번 판에 단서를 연 사람 ${opened}명`, `지금까지 정답을 제출한 사람 ${answered}명`] };
+    return null;
+  }
 
   if (m.kind === "stopwatch") {
     const rows = ids.map((id) => {
@@ -242,6 +332,15 @@ export function miniRanking(m: Mini, alive: string[], game1: string[]): string[]
     const i = game1.indexOf(id);
     return i < 0 ? 999 : i;
   };
+  if (m.kind === "puzzle")
+    return [...ids]
+      .sort(
+        (a, b) =>
+          miniScore(m, b) - miniScore(m, a) ||
+          (m.answers?.[a]?.at ?? Infinity) - (m.answers?.[b]?.at ?? Infinity) ||
+          g1(a) - g1(b),
+      )
+      .concat(extra);
   if (m.kind === "stopwatch")
     return [...ids].sort(
       (a, b) =>

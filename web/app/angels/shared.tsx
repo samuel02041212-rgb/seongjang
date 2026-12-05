@@ -335,13 +335,14 @@ function MiniPanel({ view, onMini }: { view: PlayerView; onMini: OnMini }) {
           {m.stage === "team" ? "팀 고르기" : m.step > 0 ? `${m.step}판` : ""}
         </span>
       </div>
-      {m.kind !== "stopwatch" && m.myScore != null && (
+      {m.kind === "puzzle" && <PuzzlePanel m={m} onMini={onMini} />}
+      {m.kind !== "stopwatch" && m.kind !== "puzzle" && m.myScore != null && (
         <div className="text-lg">
           내 {m.scoreLabel}: <b>{m.myScore}</b>
           {m.myTeam && <span className="ml-3">내 팀: <b>{m.myTeam}팀</b></span>}
         </div>
       )}
-      {m.open ? (
+      {m.kind === "puzzle" ? null : m.open ? (
         <MiniInput key={`${m.stage}-${m.step}`} m={m} onMini={onMini} />
       ) : (
         <div className="rounded-lg bg-stone-100 px-3 py-4 text-center">
@@ -496,6 +497,99 @@ function Stopwatch({ m, send, msg }: { m: MiniView; send: (i: Input) => Promise<
         {running ? "정지" : "시작"}
       </button>
       {(err ?? (running ? null : msg)) && <p className="text-sm">{err ?? msg}</p>}
+    </div>
+  );
+}
+
+const PEOPLE = ["A", "B", "C", "D", "E", "F"];
+
+function PuzzlePanel({ m, onMini }: { m: MiniView; onMini: OnMini }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [floors, setFloors] = useState<Record<string, string>>({});
+  const clues = m.clues ?? [];
+  const openedNow = !!m.myInput;
+
+  async function openClue(i: number) {
+    if (!confirm(`단서 ${i + 1}을(를) 열까요? 한 판에 하나만 열 수 있어요.`)) return;
+    setBusy(true);
+    setMsg((await onMini({ clue: i }, m.step, m.stage)) ?? `단서 ${i + 1}을(를) 열었습니다.`);
+    setBusy(false);
+  }
+  async function submitAnswer() {
+    const used = PEOPLE.map((p) => floors[p]).filter(Boolean);
+    if (used.length < 6 || new Set(used).size < 6) return setMsg("여섯 사람에게 서로 다른 층을 하나씩 정해 주세요.");
+    if (!confirm(`정답은 게임 중 딱 한 번만 낼 수 있어요.\n${PEOPLE.map((p) => `${p} ${floors[p]}층`).join(", ")}\n제출할까요?`)) return;
+    setBusy(true);
+    const answer = Object.fromEntries(PEOPLE.map((p) => [p, Number(floors[p])]));
+    setMsg((await onMini({ answer }, m.step, m.stage)) ?? "정답을 제출했습니다.");
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm">
+        1~6층 아파트에 A~F 여섯 명이 한 층에 한 명씩 삽니다. 판마다 단서를 <b>하나씩</b> 열 수 있어요. 정답은 게임 중 <b>한 번만</b>, 아무 때나 낼 수 있고, 많이 맞힐수록, 먼저 낼수록 높은 순위입니다.
+      </p>
+      <div className="rounded-lg bg-stone-100 px-3 py-2 text-center text-sm font-semibold">
+        {m.revealed
+          ? "정답이 공개되었습니다."
+          : m.open
+            ? openedNow
+              ? "이번 판 단서를 열었어요. 다음 판을 기다리세요."
+              : "지금 단서 하나를 열 수 있어요!"
+            : m.step === 0
+              ? "진행자가 1판을 시작하면 단서를 열 수 있어요."
+              : "다음 판을 기다리는 중"}
+      </div>
+      <ul className="flex flex-col gap-1">
+        {clues.map((t, i) => (
+          <li key={i} className={`flex items-center gap-2 rounded-lg px-3 py-2 ${t ? "bg-accent-soft" : "bg-stone-100"}`}>
+            <b className="w-14 shrink-0">단서 {i + 1}</b>
+            {t ? (
+              <span>{t}</span>
+            ) : m.open && !openedNow && !m.revealed ? (
+              <button disabled={busy} onClick={() => openClue(i)} className="ml-auto rounded-lg bg-stone-900 px-3 py-1 text-sm font-bold text-white">
+                🔒 열기
+              </button>
+            ) : (
+              <span className="text-stone-400">🔒</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {m.myAnswer ? (
+        <div className="rounded-lg bg-green-100 px-3 py-2 text-center text-sm text-green-900">
+          정답 제출 완료: {PEOPLE.map((p) => `${p} ${m.myAnswer![p]}층`).join(", ")}
+        </div>
+      ) : m.step > 0 && !m.revealed ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+          <div className="font-bold">정답 제출 (한 번만)</div>
+          <div className="grid grid-cols-3 gap-2">
+            {PEOPLE.map((p) => (
+              <label key={p} className="flex items-center gap-1 text-lg font-bold">
+                {p}
+                <select
+                  value={floors[p] ?? ""}
+                  onChange={(e) => setFloors({ ...floors, [p]: e.target.value })}
+                  className="flex-1 rounded border border-stone-300 bg-white px-1 py-2 text-base"
+                >
+                  <option value="">-</option>
+                  {[1, 2, 3, 4, 5, 6].map((f) => (
+                    <option key={f} value={f}>
+                      {f}층
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          <button disabled={busy} onClick={submitAnswer} className="rounded-lg bg-accent py-3 text-lg font-bold text-black disabled:opacity-40">
+            정답 제출
+          </button>
+        </div>
+      ) : null}
+      {msg && <p className="text-center text-sm">{msg}</p>}
     </div>
   );
 }

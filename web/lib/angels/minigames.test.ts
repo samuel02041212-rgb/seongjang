@@ -1,7 +1,53 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { closeMini, miniRanking, newMini, openMini, submitMini } from "./minigames";
+import { PUZZLE, closeMini, miniRanking, newMini, openMini, revealPuzzle, submitMini } from "./minigames";
+
+test("퍼즐 정답은 하나뿐이고 모든 단서가 필요하다", () => {
+  const perms = (a: number[]): number[][] =>
+    a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
+  const all = perms([1, 2, 3, 4, 5, 6]).map((p) => Object.fromEntries(PUZZLE.people.map((k, i) => [k, p[i]])));
+  const adj = (x: number, y: number) => Math.abs(x - y) === 1;
+  const checks = [
+    (s: Record<string, number>) => s.D % 2 === 1,
+    (s: Record<string, number>) => s.E > s.C,
+    (s: Record<string, number>) => (s.A - s.C) * (s.A - s.F) < 0,
+    (s: Record<string, number>) => !adj(s.E, s.F),
+    (s: Record<string, number>) => !adj(s.A, s.F),
+    (s: Record<string, number>) => !adj(s.A, s.E),
+    (s: Record<string, number>) => s.C > s.D,
+    (s: Record<string, number>) => !adj(s.D, s.F),
+  ];
+  assert.equal(checks.length, PUZZLE.clues.length);
+  const sols = all.filter((s) => checks.every((c) => c(s)));
+  assert.deepEqual(sols, [PUZZLE.answer]);
+  for (let i = 0; i < checks.length; i++)
+    assert.ok(all.filter((s) => checks.every((c, j) => j === i || c(s))).length > 1, `단서 ${i + 1}이 필요 없음`);
+});
+
+test("단서 거래전: 판마다 단서 1개, 정답은 한 번, 맞힌 층 수 → 먼저 제출 순", () => {
+  const m = newMini("puzzle", ids);
+  assert.ok(submitMini(m, "a", { answer: PUZZLE.answer }, 1)); // 첫 판 전
+  openMini(m);
+  assert.equal(submitMini(m, "a", { clue: 0 }, 1), null);
+  assert.ok(submitMini(m, "a", { clue: 1 }, 2)); // 같은 판 두 번째
+  closeMini(m, name);
+  assert.ok(submitMini(m, "b", { clue: 1 }, 3)); // 마감 후 단서
+  openMini(m);
+  assert.ok(submitMini(m, "a", { clue: 0 }, 4)); // 이미 연 단서
+  assert.equal(submitMini(m, "a", { clue: 2 }, 5), null);
+  assert.deepEqual(m.unlocked?.a, [0, 2]);
+  closeMini(m, name);
+  // 정답 제출은 마감 중에도 가능, 한 번만
+  assert.equal(submitMini(m, "c", { answer: PUZZLE.answer }, 10), null);
+  assert.ok(submitMini(m, "c", { answer: PUZZLE.answer }, 11));
+  assert.equal(submitMini(m, "b", { answer: PUZZLE.answer }, 12), null);
+  assert.equal(submitMini(m, "a", { answer: { ...PUZZLE.answer, A: 1, F: 4 } }, 5), null);
+  assert.ok(submitMini(m, "d", { answer: { ...PUZZLE.answer, A: 2 } }, 13)); // 층 중복
+  assert.deepEqual(miniRanking(m, ids, []), ["c", "b", "a", "d"]);
+  revealPuzzle(m, name);
+  assert.ok(submitMini(m, "d", { answer: PUZZLE.answer }, 20)); // 공개 후 제출 불가
+});
 
 const ids = ["a", "b", "c", "d"];
 const name = (id: string) => id;
