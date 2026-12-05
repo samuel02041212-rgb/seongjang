@@ -156,6 +156,7 @@ export function closeMini(m: Mini, name: (id: string) => string): string | null 
   }
 
   if (m.kind === "dilemma" && m.stage === "team") {
+    m.teams = {};
     for (const id of ids) if (m.inputs[id]?.team) m.teams[id] = m.inputs[id].team!;
     // 미선택자는 인원이 적은 팀으로
     for (const id of ids) {
@@ -187,6 +188,7 @@ export function closeMini(m: Mini, name: (id: string) => string): string | null 
         lines.push(`${t}팀: 배신자 ${betray.length}명 → 배신자 +10, 협력자 0`);
       }
     }
+    m.stage = "team"; // 다음 판은 팀 고르기부터 다시
     m.last = { title: `${m.step}판 결과`, lines };
     return null;
   }

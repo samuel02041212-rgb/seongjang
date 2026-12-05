@@ -502,7 +502,7 @@ export function playerView(s: GameState, id: string) {
             playing: s.mini.players.includes(id),
             myInput: s.mini.inputs[id] ?? null,
             myScore: s.mini.scores[id] ?? null,
-            myTeam: s.mini.teams[id] ?? null,
+            myTeam: s.mini.stage === "main" ? (s.mini.teams[id] ?? null) : null,
             others: s.mini.players.filter((x) => x !== id).map((x) => ({ id: x, name: nameOf(s, x) })),
           }
         : null,

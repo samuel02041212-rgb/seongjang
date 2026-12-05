@@ -45,7 +45,15 @@ test("죄수의 딜레마: 팀 → 협력/배신", () => {
   submitMini(m, "d", { act: "betray" });
   closeMini(m, name);
   assert.deepEqual(m.scores, { a: 10, b: 0, c: -3, d: -3 });
+  // 다음 판은 팀 고르기부터 다시
+  assert.equal(m.stage, "team");
   openMini(m);
+  assert.equal(m.step, 1);
+  submitMini(m, "a", { team: "B" });
+  closeMini(m, name);
+  assert.equal(m.teams.a, "B");
+  openMini(m);
+  assert.equal(m.step, 2);
   closeMini(m, name); // 미제출 = 협력
   assert.deepEqual(m.scores, { a: 15, b: 5, c: 2, d: 2 });
 });
