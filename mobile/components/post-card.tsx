@@ -1,0 +1,140 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+
+import { Avatar, T } from '@/components/ui';
+import { api, errorText, type Post } from '@/lib/api';
+import { useColors } from '@/lib/colors';
+import { timeAgo } from '@/lib/format';
+
+type Reactions = Pick<Post, 'likeCount' | 'prayCount' | 'liked' | 'prayed' | 'bookmarked'>;
+
+function Photos({ images, width }: { images: Post['images']; width: number }) {
+  const c = useColors();
+  const [index, setIndex] = useState(0);
+  const first = images[0];
+  // 세로 4:5 ~ 가로 1.91:1 사이로 맞춘다.
+  const ratio = Math.min(Math.max(first.width / first.height, 0.8), 1.91);
+  const height = width / ratio;
+  return (
+    <View>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+      >
+        {images.map((img) => (
+          <Image key={img.url} source={{ uri: img.url }} style={{ width, height, backgroundColor: c.card }} />
+        ))}
+      </ScrollView>
+      {images.length > 1 ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 10,
+            right: 10,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+            borderRadius: 10,
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+          }}
+        >
+          <Text style={{ color: '#fff', fontSize: 12 }}>
+            {index + 1}/{images.length}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function ReactionButton({ icon, count, active, onPress }: { icon: string; count?: number; active: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: active ? 1 : 0.55 }}>
+      <Text style={{ fontSize: 18 }}>{icon}</Text>
+      {count !== undefined ? <Text style={{ color: c.text, fontSize: 14, fontWeight: active ? '700' : '400' }}>{count}</Text> : null}
+    </Pressable>
+  );
+}
+
+/** 묵상 카드. full이면 글 상세(글 전체, 누르기 없음) */
+export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; onMenu?: () => void }) {
+  const c = useColors();
+  const { width } = useWindowDimensions();
+  const [r, setR] = useState<Reactions>(post);
+
+  async function toggle(type: 'like' | 'pray' | 'bookmark') {
+    const on = type === 'like' ? !r.liked : type === 'pray' ? !r.prayed : !r.bookmarked;
+    const prev = r;
+    setR({
+      ...r,
+      ...(type === 'like' ? { liked: on, likeCount: r.likeCount + (on ? 1 : -1) } : {}),
+      ...(type === 'pray' ? { prayed: on, prayCount: r.prayCount + (on ? 1 : -1) } : {}),
+      ...(type === 'bookmark' ? { bookmarked: on } : {}),
+    });
+    try {
+      setR(await api<Reactions>(`/api/posts/${post.id}/reactions/${type}`, on ? 'PUT' : 'DELETE'));
+    } catch (e) {
+      setR(prev);
+      Alert.alert('반응', errorText(e));
+    }
+  }
+
+  const open = full ? undefined : () => router.push(`/post/${post.id}`);
+
+  return (
+    <View style={{ borderBottomWidth: full ? 0 : 8, borderBottomColor: c.card, backgroundColor: c.background }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
+        <Pressable onPress={() => router.push(`/user/${post.author.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+          <Avatar user={post.author} />
+          <View style={{ flex: 1 }}>
+            <T bold numberOfLines={1}>
+              {post.author.nickname}
+            </T>
+            <T muted size={12} numberOfLines={1}>
+              {[post.author.church, timeAgo(post.createdAt), post.edited ? '수정됨' : null, post.visibility === 'PRIVATE' ? '🔒 나만 보기' : null]
+                .filter(Boolean)
+                .join(' · ')}
+            </T>
+          </View>
+        </Pressable>
+        {onMenu ? (
+          <Pressable onPress={onMenu} hitSlop={12}>
+            <Text style={{ color: c.muted, fontSize: 20 }}>⋯</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <Pressable onPress={open} disabled={!open}>
+        {post.images.length ? <Photos images={post.images} width={width} /> : null}
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
+          {post.passageLabel ? (
+            <Pressable
+              onPress={() => router.push(`/passage?ref=${encodeURIComponent(post.passageRef!)}`)}
+              style={{ alignSelf: 'flex-start', backgroundColor: c.card, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}
+            >
+              <T size={13} bold>
+                📖 {post.passageLabel}
+              </T>
+            </Pressable>
+          ) : null}
+          {post.body ? (
+            <T size={post.images.length ? 15 : 16} numberOfLines={full ? undefined : post.images.length ? 3 : 8}>
+              {post.body}
+            </T>
+          ) : null}
+        </View>
+      </Pressable>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, padding: 16 }}>
+        <ReactionButton icon="❤️" count={r.likeCount} active={r.liked} onPress={() => toggle('like')} />
+        <ReactionButton icon="🙏" count={r.prayCount} active={r.prayed} onPress={() => toggle('pray')} />
+        {!full ? <ReactionButton icon="💬" count={post.commentCount} active={false} onPress={open!} /> : null}
+        <View style={{ flex: 1 }} />
+        <ReactionButton icon="🔖" active={r.bookmarked} onPress={() => toggle('bookmark')} />
+      </View>
+    </View>
+  );
+}

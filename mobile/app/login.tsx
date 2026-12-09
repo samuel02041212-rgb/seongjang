@@ -1,166 +1,112 @@
-import * as AuthSession from 'expo-auth-session';
-import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAuth, type AuthUser } from '@/components/auth-provider';
+import { useSession } from '@/components/session';
+import { Button, Field, T } from '@/components/ui';
+import { api, errorText } from '@/lib/api';
 import { useColors } from '@/lib/colors';
-import { apiFetch } from '@/lib/api';
+import { openKakao } from '@/lib/kakao';
 
-WebBrowser.maybeCompleteAuthSession();
+export default function Login() {
+  const c = useColors();
+  const dark = useColorScheme() === 'dark';
+  const { signIn } = useSession();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [apple, setApple] = useState(false);
 
-const discovery = {
-  authorizationEndpoint: 'https://kauth.kakao.com/oauth/authorize',
-  tokenEndpoint: 'https://kauth.kakao.com/oauth/token',
-};
+  useEffect(() => {
+    if (Platform.OS === 'ios') void AppleAuthentication.isAvailableAsync().then(setApple);
+  }, []);
 
-const kakaoRestApiKey =
-  process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY?.trim() || '';
-
-export default function LoginScreen() {
-  const colors = useColors();
-  const { signInWithToken } = useAuth();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-
-  const redirectUri = AuthSession.makeRedirectUri({
-    scheme: 'seongjang',
-    path: 'oauth',
-  });
-
-  const [request, , promptAsync] = AuthSession.useAuthRequest(
-    {
-      clientId: kakaoRestApiKey,
-      redirectUri,
-      responseType: AuthSession.ResponseType.Code,
-      usePKCE: false,
-      extraParams: {
-        prompt: 'login',
-      },
-    },
-    discovery,
-  );
-
-  async function onKakaoLogin() {
-    if (!kakaoRestApiKey) {
-      setError('카카오 REST API 키가 없습니다. EXPO_PUBLIC_KAKAO_REST_API_KEY를 설정하세요.');
-      return;
-    }
-    setPending(true);
-    setError('');
+  async function kakao() {
     try {
-      const result = await promptAsync();
-      if (result.type !== 'success' || !result.params.code) {
-        if (result.type !== 'dismiss' && result.type !== 'cancel') {
-          setError('카카오 로그인을 완료하지 못했습니다.');
-        }
-        return;
-      }
+      const params = await openKakao();
+      if (params?.token) await signIn(String(params.token));
+    } catch (e) {
+      Alert.alert('카카오 로그인', errorText(e));
+    }
+  }
 
-      const data = await apiFetch<{
-        accessToken: string;
-        user: AuthUser;
-      }>('/api/auth/mobile/kakao', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: result.params.code,
-          redirectUri,
-          remember: true,
-        }),
+  async function appleLogin() {
+    try {
+      const cred = await AppleAuthentication.signInAsync({
+        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME],
       });
+      const nickname = [cred.fullName?.familyName, cred.fullName?.givenName].filter(Boolean).join('');
+      const { token } = await api<{ token: string }>('/api/auth/apple', 'POST', {
+        identityToken: cred.identityToken,
+        nickname: nickname || undefined,
+      });
+      await signIn(token);
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED') Alert.alert('Apple 로그인', errorText(e));
+    }
+  }
 
-      await signInWithToken(data.accessToken, data.user);
-    } catch {
-      setError('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
-    } finally {
-      setPending(false);
+  async function emailLogin() {
+    try {
+      const { token } = await api<{ token: string }>('/api/auth/email/login', 'POST', { email, password });
+      await signIn(token);
+    } catch (e) {
+      Alert.alert('로그인', errorText(e));
     }
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <View style={styles.container}>
-        <Text style={[styles.brand, { color: colors.text }]}>성경나눔장소</Text>
-        <Text style={[styles.hint, { color: colors.muted }]}>
-          카카오 계정으로 로그인하세요
-        </Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ padding: 24, gap: 12, flexGrow: 1, justifyContent: 'center' }}>
+          <View style={{ alignItems: 'center', gap: 8, marginBottom: 24 }}>
+            <Image source={require('@/assets/images/logo.png')} style={{ width: 80, height: 80 }} />
+            <T size={24} bold>
+              성경나눔장소
+            </T>
+            <T muted>말씀을 묵상하고 공동체와 나누는 곳</T>
+          </View>
 
-        {error ? (
-          <Text style={styles.error}>{error}</Text>
-        ) : null}
+          <Pressable
+            onPress={kakao}
+            style={{ backgroundColor: '#FEE500', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
+          >
+            <Text style={{ color: '#191919', fontSize: 16, fontWeight: '600' }}>카카오로 시작하기</Text>
+          </Pressable>
+          {apple ? (
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={
+                dark
+                  ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                  : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+              }
+              cornerRadius={12}
+              style={{ width: '100%', height: 50 }}
+              onPress={appleLogin}
+            />
+          ) : null}
 
-        <Pressable
-          disabled={pending || !request || !kakaoRestApiKey}
-          onPress={() => void onKakaoLogin()}
-          style={[
-            styles.button,
-            { opacity: pending || !request || !kakaoRestApiKey ? 0.6 : 1 },
-          ]}
-        >
-          {pending ? (
-            <ActivityIndicator color="#191919" />
-          ) : (
-            <Text style={styles.buttonText}>카카오로 시작하기</Text>
-          )}
-        </Pressable>
-
-        <Text style={[styles.redirect, { color: colors.muted }]}>
-          Redirect URI{'\n'}
-          {redirectUri}
-        </Text>
-      </View>
+          <T muted style={{ textAlign: 'center', marginVertical: 12 }}>
+            또는 이메일로
+          </T>
+          <Field
+            placeholder="이메일"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+          />
+          <Field placeholder="비밀번호" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+          <Button title="로그인" kind="outline" onPress={emailLogin} disabled={!email || !password} />
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
+            <Button title="이메일로 가입" kind="text" onPress={() => router.push('/email?mode=signup')} />
+            <Button title="비밀번호 찾기" kind="text" onPress={() => router.push('/email?mode=reset')} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-  },
-  brand: {
-    fontSize: 28,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  hint: {
-    marginTop: 10,
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  error: {
-    marginTop: 16,
-    color: '#b91c1c',
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  button: {
-    marginTop: 28,
-    backgroundColor: '#FEE500',
-    borderRadius: 12,
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonText: {
-    color: '#191919',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  redirect: {
-    marginTop: 24,
-    fontSize: 11,
-    textAlign: 'center',
-    lineHeight: 16,
-  },
-});

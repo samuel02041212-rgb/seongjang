@@ -1,9 +1,19 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-/** 개발 중에는 로컬 web API 사용. 배포 빌드는 prod URL. */
+/** 개발 중: 노트북에서 돌리는 web(3000번). 휴대폰 Expo Go는 노트북 IP로 접속한다. */
+function devApi() {
+  const host = Constants.expoConfig?.hostUri?.split(':')[0];
+  if (host && host !== 'localhost' && host !== '127.0.0.1') return `http://${host}:3000`;
+  return Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+}
+
 export const API_BASE_URL = __DEV__
-  ? Platform.OS === 'android'
-    ? 'http://10.0.2.2:3000'
-    : 'http://localhost:3000'
-  : process.env.EXPO_PUBLIC_API_BASE_URL?.trim() ||
-    'https://www.sda-growth.com';
+  ? devApi()
+  : process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || 'https://www.sda-growth.com';
+
+/** 웹 전용 화면(개설 신청, 약관 등) 주소 */
+export const WEB_URL = 'https://www.sda-growth.com';
+
+// TODO(출시 전): 스토어 심사용 문의처 이메일
+export const CONTACT_EMAIL = '';

@@ -10,18 +10,11 @@
     "ios": {
       "bundleIdentifier": "com.percent.seongjang",
       "supportsTablet": true,
-      "infoPlist": {
-        "NSCameraUsageDescription": "게시글에 사진을 촬영해 첨부하기 위해 사용합니다.",
-        "NSPhotoLibraryUsageDescription": "게시글에 사진을 선택해 첨부하기 위해 사용합니다."
-      }
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.percent.seongjang",
       "edgeToEdgeEnabled": false,
-      "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.READ_MEDIA_IMAGES"
-      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -45,7 +38,17 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "묵상 글에 사진을 첨부하기 위해 사진 보관함에 접근합니다.",
+          "cameraPermission": "묵상 글에 첨부할 사진을 촬영하기 위해 카메라를 사용합니다.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-apple-authentication",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true

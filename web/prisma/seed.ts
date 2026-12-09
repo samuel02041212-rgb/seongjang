@@ -78,13 +78,15 @@ async function main() {
     { author: member, body: "오늘은 나만 보는 기록입니다.", ref: "롬8:26", to: [], img: false, private: true },
   ];
   for (const [i, p] of posts.entries()) {
+    const at = new Date(Date.now() - (posts.length - i) * 3600_000);
     const post = await prisma.post.create({
       data: {
         authorId: p.author.id,
         body: p.body,
         passageRef: p.ref,
         visibility: p.private ? "PRIVATE" : "PUBLIC",
-        createdAt: new Date(Date.now() - (posts.length - i) * 3600_000),
+        createdAt: at,
+        updatedAt: at,
         images: p.img
           ? { create: [{ url: `https://picsum.photos/seed/seongjang${i}/1080/1350`, width: 1080, height: 1350, order: 0 }] }
           : undefined,

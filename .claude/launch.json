@@ -6,6 +6,12 @@
       "runtimeExecutable": "cmd.exe",
       "runtimeArgs": ["/c", "cd web && set PATH=D:\\프로그램\\node;%PATH% && npm run dev"],
       "port": 3000
+    },
+    {
+      "name": "app-web",
+      "runtimeExecutable": "cmd.exe",
+      "runtimeArgs": ["/c", "cd mobile && set PATH=D:\\프로그램\\node;%PATH% && npx expo start --web --port 8081 --offline"],
+      "port": 8081
     }
   ]
 }
