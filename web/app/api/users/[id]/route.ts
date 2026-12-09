@@ -1,39 +1,29 @@
-import { NextResponse } from "next/server";
-
+import { fail, handler } from "@/lib/api";
+import { requireUser } from "@/lib/auth";
+import {
+  authorSelect,
+  blockedIds,
+  nextCursor,
+  page,
+  postInclude,
+  serializePosts,
+  visiblePosts,
+} from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/server-auth";
 
-type RouteCtx = { params: Promise<{ id: string }> };
-
-export async function GET(_req: Request, ctx: RouteCtx) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json(null, { status: 401 });
-  }
-
-  const { id } = await ctx.params;
-  const user = await prisma.user.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      image: true,
-      church: true,
-      statusMessage: true,
-      registrationApproved: true,
-    },
+/** 다른 사람 프로필 + 공개 묵상 목록 (?cursor=) */
+export const GET = handler(async (req, { id }) => {
+  const viewer = await requireUser(req);
+  const user = await prisma.user.findUnique({ where: { id }, select: authorSelect });
+  if (!user || (await blockedIds(viewer.id)).includes(id)) fail(404, "사용자를 찾을 수 없습니다.");
+  const rows = await prisma.post.findMany({
+    where: id === viewer.id ? { authorId: id, visibility: "PUBLIC" } : { ...(await visiblePosts(viewer)), authorId: id },
+    include: postInclude(viewer.id),
+    ...page(new URL(req.url).searchParams.get("cursor")),
   });
-
-  if (!user?.registrationApproved) {
-    return NextResponse.json(null, { status: 404 });
-  }
-
-  return NextResponse.json({
-    id: user.id,
-    name: user.name,
-    church: user.church ?? "",
-    statusMessage: user.statusMessage ?? "",
-    image: user.image,
-  });
-}
+  return {
+    user,
+    posts: await serializePosts(rows, viewer.id),
+    cursor: nextCursor(rows),
+  };
+});

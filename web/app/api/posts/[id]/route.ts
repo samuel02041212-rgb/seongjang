@@ -1,44 +1,36 @@
-import { NextResponse } from "next/server";
-
-import { serializeFeedPost } from "@/lib/feed-serialize";
+import { body, fail, handler } from "@/lib/api";
+import { requireUser } from "@/lib/auth";
+import { postData, postSchema } from "@/lib/post-input";
+import { findVisiblePost, postInclude, serializePosts } from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/server-auth";
 
-export async function GET(
-  _req: Request,
-  ctx: { params: Promise<{ id: string }> },
-) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const GET = handler(async (req, { id }) => {
+  const user = await requireUser(req);
+  const post = await findVisiblePost(user, id);
+  return (await serializePosts([post], user.id))[0];
+});
 
-  const { id } = await ctx.params;
+/** 글 수정 (공유 범위 포함 전체를 다시 보낸다) */
+export const PUT = handler(async (req, { id }) => {
+  const user = await requireUser(req);
+  const post = await prisma.post.findUnique({ where: { id } });
+  if (!post || post.authorId !== user.id) fail(404, "글을 찾을 수 없습니다.");
+  const { fields, images, communityIds } = await postData(user, await body(req, postSchema));
+  const updated = await prisma.post.update({
+    where: { id },
+    data: {
+      ...fields,
+      images: { deleteMany: {}, create: images },
+      communities: { deleteMany: {}, create: communityIds.map((communityId) => ({ communityId })) },
+    },
+    include: postInclude(user.id),
+  });
+  return (await serializePosts([updated], user.id))[0];
+});
 
-  try {
-    const post = await prisma.post.findUnique({
-      where: { id },
-      include: {
-        _count: { select: { comments: true } },
-        author: { select: { church: true } },
-      },
-    });
-    if (!post) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
-    const bookmarks = await prisma.postBookmark.findMany({
-      where: { userId: session.user.id, postId: id },
-      select: { folderId: true },
-    });
-
-    return NextResponse.json(
-      serializeFeedPost(post, session.user.id, {
-        bookmarkFolderIds: bookmarks.map((b) => b.folderId),
-      }),
-    );
-  } catch (e) {
-    console.error("[GET /api/posts/[id]]", e);
-    return NextResponse.json({ error: "db" }, { status: 503 });
-  }
-}
+export const DELETE = handler(async (req, { id }) => {
+  const user = await requireUser(req);
+  const post = await prisma.post.findUnique({ where: { id } });
+  if (!post || (post.authorId !== user.id && user.role !== "ADMIN")) fail(404, "글을 찾을 수 없습니다.");
+  await prisma.post.delete({ where: { id } });
+});

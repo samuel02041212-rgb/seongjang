@@ -1,87 +1,53 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/server-auth";
+
+import { body, fail, handler } from "@/lib/api";
+import { requireUser } from "@/lib/auth";
+import { notify } from "@/lib/notify";
+import { authorSelect, blockedIds, findVisiblePost } from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
 
-export async function GET(
-  _req: Request,
-  context: { params: Promise<{ id: string }> },
-) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const { id: postId } = await context.params;
-
-  try {
-    const comments = await prisma.comment.findMany({
-      where: { postId },
-      orderBy: { createdAt: "asc" },
-    });
-    return NextResponse.json(
-      comments.map((c) => ({
-        id: c.id,
-        authorName: c.authorName,
-        content: c.content,
-        createdAt: c.createdAt.toISOString(),
-      })),
-    );
-  } catch (e) {
-    console.error("[GET comments]", e);
-    return NextResponse.json([], { status: 500 });
-  }
-}
-
-const commentBody = z.object({
-  content: z.string().trim().min(1),
+/** 댓글 전체(오래된 순). parentId가 있으면 답글 */
+export const GET = handler(async (req, { id }) => {
+  const user = await requireUser(req);
+  const post = await findVisiblePost(user, id);
+  const rows = await prisma.comment.findMany({
+    where: { postId: post.id, authorId: { notIn: await blockedIds(user.id) } },
+    include: { author: { select: authorSelect } },
+    orderBy: { createdAt: "asc" },
+  });
+  return {
+    comments: rows.map((c) => ({
+      id: c.id,
+      parentId: c.parentId,
+      body: c.body,
+      createdAt: c.createdAt,
+      author: c.author,
+      mine: c.authorId === user.id,
+    })),
+  };
 });
 
-export async function POST(
-  req: Request,
-  context: { params: Promise<{ id: string }> },
-) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ ok: false }, { status: 401 });
-  }
+const schema = z.object({
+  body: z.string().trim().min(1, "댓글을 입력해 주세요.").max(2000),
+  parentId: z.string().nullable().default(null),
+});
 
-  const { id: postId } = await context.params;
-
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+export const POST = handler(async (req, { id }) => {
+  const user = await requireUser(req);
+  const post = await findVisiblePost(user, id);
+  const input = await body(req, schema);
+  let parent = null;
+  if (input.parentId) {
+    parent = await prisma.comment.findFirst({ where: { id: input.parentId, postId: post.id } });
+    if (!parent) fail(404, "댓글을 찾을 수 없습니다.");
+    // 답글은 1단계까지: 답글에 답하면 원 댓글 아래로
+    if (parent.parentId) parent = await prisma.comment.findUniqueOrThrow({ where: { id: parent.parentId } });
   }
-  const parsed = commentBody.safeParse(json);
-  if (!parsed.success) {
-    return NextResponse.json({ ok: false }, { status: 400 });
-  }
-
-  const post = await prisma.post.findUnique({ where: { id: postId } });
-  if (!post) {
-    return NextResponse.json({ ok: false }, { status: 404 });
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { name: true, email: true },
+  const comment = await prisma.comment.create({
+    data: { postId: post.id, authorId: user.id, body: input.body, parentId: parent?.id },
   });
-  const authorName = user?.name?.trim() || user?.email || "사용자";
-
-  try {
-    const comment = await prisma.comment.create({
-      data: {
-        postId,
-        authorId: session.user.id,
-        authorName,
-        content: parsed.data.content,
-      },
-    });
-    return NextResponse.json({ ok: true, comment }, { status: 201 });
-  } catch (e) {
-    console.error("[POST comment]", e);
-    return NextResponse.json({ ok: false }, { status: 500 });
-  }
-}
+  const target = { postId: post.id, commentId: comment.id };
+  if (parent) await notify(parent.authorId, "REPLY", user.id, target);
+  if (parent?.authorId !== post.authorId) await notify(post.authorId, "COMMENT", user.id, target);
+  return { id: comment.id };
+});

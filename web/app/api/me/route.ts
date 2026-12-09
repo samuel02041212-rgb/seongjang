@@ -1,89 +1,92 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { isAdminUser } from "@/lib/auth-constants";
+import { NotificationType } from "@/app/generated/prisma/enums";
+import { body, fail, handler } from "@/lib/api";
+import { profileDone, requireUser } from "@/lib/auth";
+import { canManage } from "@/lib/communities";
+import { dateOnly } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/server-auth";
 
-export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json(null, { status: 401 });
-  }
-  const me = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      image: true,
-      isAdmin: true,
-      church: true,
-      statusMessage: true,
-      registrationApproved: true,
-      gender: true,
-      birthDate: true,
-    },
-  });
-  if (!me) return NextResponse.json(null, { status: 401 });
-  return NextResponse.json({
-    id: me.id,
-    name: me.name,
-    email: me.email,
-    church: me.church ?? "",
-    statusMessage: me.statusMessage ?? "",
-    image: me.image,
-    registrationApproved: me.registrationApproved,
-    gender: me.gender,
-    birthDate: me.birthDate?.toISOString() ?? null,
-    role: isAdminUser(me) ? "admin" : "user",
-  });
-}
-
-const patchBody = z.object({
-  name: z.string().trim().min(1).max(40).optional(),
-  image: z.string().trim().max(2000).nullable().optional(),
-  statusMessage: z.string().trim().max(80).optional(),
+export const GET = handler(async (req) => {
+  const user = await requireUser(req, true);
+  const [methods, memberships, unread] = await Promise.all([
+    prisma.loginMethod.findMany({ where: { userId: user.id }, select: { provider: true, providerId: true } }),
+    prisma.membership.findMany({
+      where: { userId: user.id },
+      include: { community: true },
+      orderBy: { joinedAt: "asc" },
+    }),
+    prisma.notification.count({ where: { userId: user.id, readAt: null } }),
+  ]);
+  return {
+    id: user.id,
+    nickname: user.nickname,
+    church: user.church,
+    image: user.image,
+    gender: user.gender,
+    birthDate: user.birthDate?.toISOString().slice(0, 10) ?? null,
+    role: user.role,
+    mainCommunityId: user.mainCommunityId,
+    mutedNotifications: user.mutedNotifications,
+    profileDone: profileDone(user),
+    loginMethods: methods.map((m) => ({
+      provider: m.provider,
+      email: m.provider === "EMAIL" ? m.providerId : null,
+    })),
+    communities: memberships.map(({ community: c }) => ({
+      id: c.id,
+      name: c.name,
+      image: c.image,
+      isDefault: c.isDefault,
+      canManage: canManage(user, c),
+    })),
+    unreadCount: unread,
+  };
 });
 
-export async function PATCH(req: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ ok: false }, { status: 401 });
-  }
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
-  }
-  const parsed = patchBody.safeParse(json);
-  if (!parsed.success) {
-    return NextResponse.json({ ok: false }, { status: 400 });
-  }
-  const data: {
-    name?: string;
-    image?: string | null;
-    statusMessage?: string;
-  } = {};
-  if (parsed.data.name !== undefined) data.name = parsed.data.name;
-  if (parsed.data.image !== undefined) {
-    data.image = parsed.data.image ? parsed.data.image : null;
-  }
-  if (parsed.data.statusMessage !== undefined) {
-    data.statusMessage = parsed.data.statusMessage;
-  }
-  if (Object.keys(data).length === 0) {
-    return NextResponse.json({ ok: true });
-  }
-  try {
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data,
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const patchSchema = z.object({
+  nickname: z.string().trim().min(1, "닉네임을 입력해 주세요.").max(20, "닉네임은 20자까지 가능합니다.").optional(),
+  church: z.string().trim().min(1, "출석 교회를 입력해 주세요.").max(40).optional(),
+  image: z.url().nullable().optional(),
+  gender: z.enum(["M", "F"]).nullable().optional(),
+  birthDate: day.nullable().optional(),
+  mainCommunityId: z.string().optional(),
+  mutedNotifications: z.array(z.enum(NotificationType)).optional(),
+  agreeTerms: z.literal(true).optional(),
+});
+
+export const PATCH = handler(async (req) => {
+  const user = await requireUser(req, true);
+  const { agreeTerms, birthDate, ...input } = await body(req, patchSchema);
+  if (input.mainCommunityId) {
+    const m = await prisma.membership.findUnique({
+      where: { userId_communityId: { userId: user.id, communityId: input.mainCommunityId } },
     });
-    return NextResponse.json({ ok: true });
-  } catch (e) {
-    console.error("[PATCH /api/me]", e);
-    return NextResponse.json({ ok: false }, { status: 503 });
+    if (!m) fail(400, "가입한 공동체만 메인으로 정할 수 있습니다.");
   }
-}
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      ...input,
+      ...(birthDate !== undefined ? { birthDate: birthDate ? dateOnly(birthDate) : null } : {}),
+      ...(agreeTerms && !user.termsAgreedAt ? { termsAgreedAt: new Date() } : {}),
+    },
+  });
+});
+
+/** 회원 탈퇴: 글·댓글·반응을 모두 지운다. 대표인 공동체는 가장 오래된 멤버에게 넘긴다. */
+export const DELETE = handler(async (req) => {
+  const user = await requireUser(req, true);
+  const leading = await prisma.community.findMany({ where: { leaderId: user.id } });
+  for (const c of leading) {
+    const next = await prisma.membership.findFirst({
+      where: { communityId: c.id, userId: { not: user.id } },
+      orderBy: { joinedAt: "asc" },
+    });
+    if (next) await prisma.community.update({ where: { id: c.id }, data: { leaderId: next.userId } });
+    else await prisma.community.delete({ where: { id: c.id } });
+  }
+  await prisma.user.delete({ where: { id: user.id } });
+});

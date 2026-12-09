@@ -14,14 +14,12 @@
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
-    "db:reset": "prisma migrate reset",
-    "db:delete-all-users": "npx tsx prisma/delete-all-users.ts"
+    "db:reset": "prisma migrate reset"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.11.1",
     "@neondatabase/serverless": "^1.0.2",
     "@prisma/adapter-neon": "^7.6.0",
     "@prisma/adapter-pg": "^7.6.0",
@@ -30,7 +28,6 @@
     "dotenv": "^17.3.1",
     "jose": "^6.2.2",
     "next": "16.2.1",
-    "next-auth": "^5.0.0-beta.30",
     "pg": "^8.20.0",
     "prisma": "^7.6.0",
     "qrcode": "^1.5.4",
