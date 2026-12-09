@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { ADMIN_USER_EMAIL } from "@/lib/auth-constants";
+import { isAdminUser } from "@/lib/auth-constants";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/server-auth";
 
@@ -36,8 +36,7 @@ export async function GET() {
     registrationApproved: me.registrationApproved,
     gender: me.gender,
     birthDate: me.birthDate?.toISOString() ?? null,
-    role:
-      me.email === ADMIN_USER_EMAIL || me.isAdmin ? "admin" : "user",
+    role: isAdminUser(me) ? "admin" : "user",
   });
 }
 

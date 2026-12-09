@@ -40,9 +40,7 @@ export function BookmarksPanel() {
   const loadFolders = useCallback(async () => {
     setLoadingFolders(true);
     try {
-      const res = await fetch("/api/bookmarks/folders", {
-        credentials: "include",
-      });
+      const res = await fetch("/api/bookmarks/folders");
       if (!res.ok) {
         setFolders([]);
         setAllCount(0);
@@ -70,7 +68,6 @@ export function BookmarksPanel() {
     try {
       const res = await fetch(
         `/api/bookmarks?folderId=${encodeURIComponent(folderId)}`,
-        { credentials: "include" },
       );
       if (!res.ok) {
         setPosts([]);
@@ -99,7 +96,6 @@ export function BookmarksPanel() {
     try {
       const res = await fetch("/api/bookmarks/folders", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
@@ -119,7 +115,6 @@ export function BookmarksPanel() {
     try {
       const res = await fetch(`/api/bookmarks/folders/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
@@ -138,7 +133,6 @@ export function BookmarksPanel() {
     try {
       const res = await fetch(`/api/bookmarks/folders/${encodeURIComponent(id)}`, {
         method: "DELETE",
-        credentials: "include",
       });
       if (!res.ok) return;
       setFolders((prev) => {
@@ -164,13 +158,11 @@ export function BookmarksPanel() {
       await Promise.all([
         fetch(`/api/bookmarks/folders/${encodeURIComponent(a.id)}`, {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sortOrder: b.sortOrder }),
         }),
         fetch(`/api/bookmarks/folders/${encodeURIComponent(b.id)}`, {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sortOrder: a.sortOrder }),
         }),
@@ -190,7 +182,7 @@ export function BookmarksPanel() {
     try {
       const res = await fetch(
         `/api/posts/${encodeURIComponent(postId)}/like`,
-        { method: "POST", credentials: "include" },
+        { method: "POST" },
       );
       if (!res.ok) return;
       const body = (await res.json()) as {

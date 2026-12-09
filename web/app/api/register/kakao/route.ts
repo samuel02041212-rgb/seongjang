@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { auth } from "@/lib/server-auth";
-import { kakaoRegistrationAutoApprove } from "@/lib/registration-auto-approve";
 import { prisma } from "@/lib/prisma";
 
 const bodySchema = z.object({
@@ -56,7 +55,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const autoApprove = kakaoRegistrationAutoApprove();
+  const autoApprove = process.env.REGISTRATION_AUTO_APPROVE === "1";
 
   await prisma.user.update({
     where: { id: session.user.id },

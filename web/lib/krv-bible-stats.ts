@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-import { KRV_BOOK_ORDER } from "@/lib/krvBookOrder";
+import { KRV_BOOK_ORDER } from "@/lib/krv-book-order";
 
 export type KrvBookStats = {
   chapters: Record<number, number>;

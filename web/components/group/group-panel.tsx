@@ -49,7 +49,7 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
   const loadGroups = useCallback(async () => {
     setGroupsLoaded(false);
     try {
-      const res = await fetch("/api/groups/mine", { credentials: "include" });
+      const res = await fetch("/api/groups/mine");
       setJoinedGroups(res.ok ? ((await res.json()) as GroupJson[]) : []);
     } catch {
       setJoinedGroups([]);

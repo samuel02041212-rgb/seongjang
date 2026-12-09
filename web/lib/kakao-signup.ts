@@ -1,4 +1,4 @@
-import { ADMIN_USER_EMAIL } from "@/lib/auth-constants";
+import { isAdminUser } from "@/lib/auth-constants";
 import { prisma } from "@/lib/prisma";
 
 async function findOrCreateKakaoUser(
@@ -54,9 +54,7 @@ export async function detachKakaoFromAdminIfNeeded(
   });
   if (!acc) return;
 
-  const isAdminUser =
-    acc.user.email === ADMIN_USER_EMAIL || acc.user.isAdmin;
-  if (!isAdminUser) return;
+  if (!isAdminUser(acc.user)) return;
 
   const primaryEmail =
     oauthUser.email?.trim().toLowerCase() ||

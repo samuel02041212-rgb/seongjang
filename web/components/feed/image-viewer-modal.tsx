@@ -55,7 +55,6 @@ export function ImageViewerModal({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, onClose, reset, prev, next]);
 
   function zoomBy(factor: number) {

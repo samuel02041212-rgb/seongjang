@@ -15,8 +15,3 @@ export type PinnedAnnouncementJson = {
   id: string;
   title: string;
 };
-
-export const announcementCreateBody = {
-  titleMin: 1,
-  contentMin: 1,
-} as const;

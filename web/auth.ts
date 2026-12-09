@@ -3,7 +3,7 @@ import NextAuth from "next-auth";
 import Kakao from "next-auth/providers/kakao";
 import { cookies } from "next/headers";
 import { authConfig } from "@/auth.config";
-import { ADMIN_USER_EMAIL } from "@/lib/auth-constants";
+import { isAdminUser } from "@/lib/auth-constants";
 import {
   AUTH_REMEMBER_COOKIE,
   readRememberFromCookie,
@@ -36,8 +36,7 @@ async function applyUserToToken(
   });
   if (!dbUser) return;
   token.sub = userId;
-  token.isAdmin =
-    dbUser.email === ADMIN_USER_EMAIL || Boolean(dbUser.isAdmin);
+  token.isAdmin = isAdminUser(dbUser);
   token.registrationApproved = dbUser.registrationApproved;
   token.profileComplete = isProfileComplete(dbUser);
 }

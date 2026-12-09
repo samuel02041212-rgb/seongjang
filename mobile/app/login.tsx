@@ -10,9 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAuth, type AuthUser } from '@/components/AuthProvider';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { useAuth, type AuthUser } from '@/components/auth-provider';
+import { useColors } from '@/lib/colors';
 import { apiFetch } from '@/lib/api';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -26,7 +25,7 @@ const kakaoRestApiKey =
   process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY?.trim() || '';
 
 export default function LoginScreen() {
-  const colors = Colors[useColorScheme() ?? 'light'];
+  const colors = useColors();
   const { signInWithToken } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

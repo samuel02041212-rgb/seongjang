@@ -254,7 +254,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (!authed) return;
     try {
       const res = await fetch("/api/chat/group-rooms", {
-        credentials: "include",
         cache: "no-store",
       });
       if (!res.ok) return;
@@ -281,7 +280,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (!authed) return;
     try {
       const res = await fetch("/api/chat/rooms", {
-        credentials: "include",
         cache: "no-store",
       });
       if (!res.ok) return;
@@ -326,7 +324,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       try {
         const res = await fetch(
           `/api/chat/users?q=${encodeURIComponent(q)}`,
-          { credentials: "include" },
         );
         if (!res.ok) return;
         const data = (await res.json()) as SearchUser[];
@@ -346,16 +343,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [rooms],
   );
 
-  const toggleChat = useCallback(() => {
-    setChatOpen((v) => !v);
-  }, []);
-
   const loadMessages = useCallback(
     async (roomId: string) => {
       try {
         const res = await fetch(
           `/api/chat/rooms/${encodeURIComponent(roomId)}/messages`,
-          { credentials: "include", cache: "no-store" },
+          { cache: "no-store" },
         );
         if (!res.ok) return;
         const data = (await res.json()) as Msg[];
@@ -433,7 +426,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       try {
         const res = await fetch("/api/chat/rooms", {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ otherUserId: u.id }),
         });
@@ -489,7 +481,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         `/api/chat/rooms/${encodeURIComponent(roomId)}/messages`,
         {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ content: text.trim() }),
         },

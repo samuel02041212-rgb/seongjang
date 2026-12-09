@@ -3,7 +3,7 @@
 import {
   KRV_BOOK_FULL_NAMES,
   KRV_BOOK_ORDER,
-} from "@/lib/krvBookOrder";
+} from "@/lib/krv-book-order";
 import {
   isKrvBookKey,
   parsePositiveInt,

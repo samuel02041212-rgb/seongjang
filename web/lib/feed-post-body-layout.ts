@@ -12,7 +12,6 @@ export const feedPostBodyAreaClass =
   "relative mt-5 min-h-0 flex-1 overflow-hidden";
 export const feedPostBodyTextClass =
   "feed-post-book font-emotional text-ink";
-export const feedPostBodyInputClass = `${feedPostBodyTextClass} block h-full w-full min-h-0 resize-none border-0 bg-transparent p-0 outline-none placeholder:text-muted focus:ring-0`;
 
 export const feedPostImageRowClass = "mt-4 flex h-[146px] gap-1.5 overflow-hidden";
 export const feedPostImageLargeBleedClass =

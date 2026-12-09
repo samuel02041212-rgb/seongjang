@@ -59,7 +59,6 @@ export function GroupCreateModal({
       fd.append("file", uploadFile);
       const res = await fetch("/api/upload", {
         method: "POST",
-        credentials: "include",
         body: fd,
       });
       if (!res.ok) {
@@ -86,7 +85,6 @@ export function GroupCreateModal({
     try {
       const res = await fetch("/api/groups/creation-requests", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),

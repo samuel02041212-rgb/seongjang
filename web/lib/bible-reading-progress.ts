@@ -103,16 +103,6 @@ function rangesFromPost(post: PostReadingSource): BibleReadingRange[] {
   return [];
 }
 
-function parseVerseKey(key: string) {
-  const [bookKey, chapterRaw, verseRaw] = key.split(":");
-  return {
-    bookKey: bookKey ?? "",
-    chapter: parseInt(chapterRaw ?? "0", 10),
-    verse: parseInt(verseRaw ?? "0", 10),
-    bookIdx: bookIndex(bookKey ?? ""),
-  };
-}
-
 function percent(read: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((read / total) * 1000) / 10;
@@ -149,7 +139,7 @@ export function computeUserReadingStatus(
   let otRead = 0;
   let ntRead = 0;
   for (const key of readVerses) {
-    const { bookIdx } = parseVerseKey(key);
+    const bookIdx = bookIndex(key.split(":")[0]);
     if (bookIdx < 0) continue;
     if (bookIdx < 39) otRead += 1;
     else ntRead += 1;
@@ -177,8 +167,4 @@ export function computeUserReadingStatus(
     },
     recentMeditations,
   };
-}
-
-export function hasStructuredReading(post: PostReadingSource): boolean {
-  return rangesFromPost(post).length > 0;
 }

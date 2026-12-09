@@ -65,17 +65,3 @@ export async function syncKakaoUserProfile(
     console.error("[auth] syncKakaoUserProfile", userId, e);
   }
 }
-
-export function formatBirthDateLabel(birthDate: Date | null): string | null {
-  if (!birthDate) return null;
-  const y = birthDate.getFullYear();
-  const m = birthDate.getMonth() + 1;
-  const d = birthDate.getDate();
-  return `${y}년 ${m}월 ${d}일`;
-}
-
-export function formatGenderLabel(gender: string | null): string | null {
-  if (gender === "M") return "남";
-  if (gender === "F") return "여";
-  return null;
-}

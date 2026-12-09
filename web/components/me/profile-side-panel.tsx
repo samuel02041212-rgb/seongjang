@@ -45,7 +45,6 @@ export function ProfileSidePanel({
     try {
       const res = await fetch(
         `/api/users/${encodeURIComponent(userId)}/reading-status`,
-        { credentials: "include" },
       );
       if (!res.ok) {
         setStatus(null);

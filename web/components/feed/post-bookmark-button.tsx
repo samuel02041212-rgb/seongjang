@@ -54,9 +54,7 @@ export function PostBookmarkButton({
   const loadFolders = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/bookmarks/folders", {
-        credentials: "include",
-      });
+      const res = await fetch("/api/bookmarks/folders");
       if (!res.ok) return;
       const data = (await res.json()) as FoldersResponse;
       setFolders(Array.isArray(data.folders) ? data.folders : []);
@@ -88,14 +86,13 @@ export function PostBookmarkButton({
       if (has) {
         const res = await fetch(
           `/api/bookmarks?postId=${encodeURIComponent(postId)}&folderId=${encodeURIComponent(folderId)}`,
-          { method: "DELETE", credentials: "include" },
+          { method: "DELETE" },
         );
         if (!res.ok) return;
         onChange(folderIds.filter((id) => id !== folderId));
       } else {
         const res = await fetch("/api/bookmarks", {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ postId, folderId }),
         });
@@ -113,7 +110,6 @@ export function PostBookmarkButton({
     try {
       const res = await fetch("/api/bookmarks/folders", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });

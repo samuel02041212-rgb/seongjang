@@ -1,12 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAuth } from '@/components/AuthProvider';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { useAuth } from '@/components/auth-provider';
+import { useColors } from '@/lib/colors';
 
 export default function PendingScreen() {
-  const colors = Colors[useColorScheme() ?? 'light'];
+  const colors = useColors();
   const { signOut, user } = useAuth();
 
   return (

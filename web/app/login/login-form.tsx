@@ -2,18 +2,11 @@
 
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { AUTH_REMEMBER_COOKIE } from "@/lib/auth-session";
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
-
-const REMEMBER_STORAGE_KEY = "auth-remember";
-
-function setRememberPreference(remember: boolean) {
-  const value = remember ? "1" : "0";
-  localStorage.setItem(REMEMBER_STORAGE_KEY, value);
-  document.cookie = `${AUTH_REMEMBER_COOKIE}=${value}; path=/; max-age=600; SameSite=Lax`;
-}
+import { useStoredChoice } from "@/lib/stored-choice";
 
 function KakaoIcon() {
   return (
@@ -43,24 +36,18 @@ export function LoginForm({
   const [kakaoPending, setKakaoPending] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const [clientError, setClientError] = useState("");
-  const [remember, setRemember] = useState(true);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(REMEMBER_STORAGE_KEY);
-      if (saved === "0" || saved === "1") {
-        setRemember(saved === "1");
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const [rememberValue, setRememberValue] = useStoredChoice(
+    "auth-remember",
+    ["0", "1"],
+    "1",
+  );
+  const remember = rememberValue === "1";
 
   async function onKakaoLogin() {
     if (!kakaoConfigured) return;
     setKakaoPending(true);
     setClientError("");
-    setRememberPreference(remember);
+    document.cookie = `${AUTH_REMEMBER_COOKIE}=${rememberValue}; path=/; max-age=600; SameSite=Lax`;
     try {
       await signIn("kakao", { callbackUrl }, { prompt: "login" });
     } catch {
@@ -116,7 +103,7 @@ export function LoginForm({
           <input
             type="checkbox"
             checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
+            onChange={(e) => setRememberValue(e.target.checked ? "1" : "0")}
             className="size-3.5 rounded border-line accent-accent"
           />
           자동 로그인

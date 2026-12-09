@@ -58,7 +58,7 @@ export function ProfilePostsPanel({
     (async () => {
       setLoading(true);
       try {
-        const res = await fetch(postsUrl, { credentials: "include" });
+        const res = await fetch(postsUrl);
         const data = (await res.json()) as unknown;
         if (cancelled) return;
         if (!res.ok || !Array.isArray(data)) {
@@ -81,7 +81,7 @@ export function ProfilePostsPanel({
     try {
       const res = await fetch(
         `/api/posts/${encodeURIComponent(postId)}/like`,
-        { method: "POST", credentials: "include" },
+        { method: "POST" },
       );
       if (!res.ok) return;
       const body = (await res.json()) as {

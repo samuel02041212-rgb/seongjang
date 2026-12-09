@@ -227,7 +227,7 @@ export function RecordPageClient({
     (async () => {
       setLoading(true);
       try {
-        const res = await fetch(postsUrl, { credentials: "include" });
+        const res = await fetch(postsUrl);
         const data = (await res.json()) as unknown;
         if (!cancelled) {
           setPosts(res.ok && Array.isArray(data) ? (data as FeedPostJson[]) : []);

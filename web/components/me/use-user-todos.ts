@@ -23,7 +23,6 @@ export function useUserTodos(userId: string) {
     try {
       const res = await fetch(
         `/api/todos?userId=${encodeURIComponent(userId)}`,
-        { credentials: "include" },
       );
       if (!res.ok) {
         setTodos([]);
@@ -53,7 +52,6 @@ export function useUserTodos(userId: string) {
       try {
         const res = await fetch("/api/todos", {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, date }),
         });
@@ -74,7 +72,6 @@ export function useUserTodos(userId: string) {
     try {
       const res = await fetch(`/api/todos/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ done }),
       });

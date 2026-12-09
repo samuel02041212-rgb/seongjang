@@ -60,7 +60,7 @@ export function AnnouncementPanel(props: AnnouncementPanelProps) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(listUrl, { credentials: "include" });
+      const res = await fetch(listUrl);
       setItems(res.ok ? ((await res.json()) as AnnouncementJson[]) : []);
     } catch {
       setItems([]);
@@ -117,7 +117,6 @@ export function AnnouncementPanel(props: AnnouncementPanelProps) {
       fd.append("file", uploadFile);
       const up = await fetch("/api/upload", {
         method: "POST",
-        credentials: "include",
         body: fd,
       });
       if (!up.ok) {
@@ -167,7 +166,6 @@ export function AnnouncementPanel(props: AnnouncementPanelProps) {
       if (imageUrls === null) return;
       const res = await fetch(listUrl, {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
@@ -203,7 +201,6 @@ export function AnnouncementPanel(props: AnnouncementPanelProps) {
         : `/api/groups/${encodeURIComponent(props.groupId)}/announcements/${encodeURIComponent(id)}`;
     const res = await fetch(deleteUrl, {
       method: "DELETE",
-      credentials: "include",
     });
     if (!res.ok) {
       alert("삭제 실패");
@@ -224,7 +221,6 @@ export function AnnouncementPanel(props: AnnouncementPanelProps) {
         `/api/admin/announcements/${encodeURIComponent(id)}`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ feedPinned }),
         },

@@ -61,9 +61,7 @@ export function UserProfileClient({ userId }: { userId: string }) {
     (async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/users/${encodeURIComponent(userId)}`, {
-          credentials: "include",
-        });
+        const res = await fetch(`/api/users/${encodeURIComponent(userId)}`);
         if (cancelled) return;
         if (!res.ok) {
           setUser(null);

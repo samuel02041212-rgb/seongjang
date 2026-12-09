@@ -1,12 +1,10 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text, View } from '@/components/Themed';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { useColors } from '@/lib/colors';
 
 export default function WriteScreen() {
-  const colors = Colors[useColorScheme() ?? 'light'];
+  const colors = useColors();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['bottom']}>
@@ -14,7 +12,7 @@ export default function WriteScreen() {
         <View style={[styles.cameraHint, { backgroundColor: colors.accent }]}>
           <Text style={styles.cameraLabel}>카메라</Text>
         </View>
-        <Text style={styles.title}>쓰기</Text>
+        <Text style={[styles.title, { color: colors.text }]}>쓰기</Text>
         <Text style={[styles.hint, { color: colors.muted }]}>
           사진 찍어서 바로 게시하는 화면입니다.
         </Text>

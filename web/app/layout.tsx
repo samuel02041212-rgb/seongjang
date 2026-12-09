@@ -11,6 +11,8 @@ import { AppProviders } from "@/components/providers/app-providers";
 import { SiteFooter } from "@/components/shell/site-footer";
 
 import "./globals.css";
+import "./chat.css";
+import "./meditation-bible.css";
 
 const noto = Noto_Sans_KR({
   subsets: ["latin"],
@@ -53,10 +55,6 @@ export default function RootLayout({
       className={`${noto.variable} ${caveat.variable} ${nanumMyeongjo.variable} ${blackHanSans.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <head>
-        <link rel="stylesheet" href="/css/chat.css" />
-        <link rel="stylesheet" href="/css/meditation-bible.css" />
-      </head>
       <body className="flex min-h-full flex-col font-sans">
         <Script id="theme-init" strategy="beforeInteractive">
           {`(function(){try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}})();`}

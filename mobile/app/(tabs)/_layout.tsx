@@ -1,9 +1,8 @@
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Text, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { useColors } from '@/lib/colors';
 
 const icons = {
   index: '⌂',
@@ -17,13 +16,13 @@ function TabIcon({
   color,
 }: {
   name: keyof typeof icons;
-  color: string;
+  color: ColorValue;
 }) {
   return <Text style={{ color, fontSize: 20, lineHeight: 22 }}>{icons[name]}</Text>;
 }
 
 export default function TabLayout() {
-  const colors = Colors[useColorScheme() ?? 'light'];
+  const colors = useColors();
   const insets = useSafeAreaInsets();
 
   return (
@@ -34,7 +33,7 @@ export default function TabLayout() {
         headerTitleStyle: { fontWeight: '600' },
         tabBarStyle: {
           backgroundColor: colors.background,
-          borderTopColor: '#e7e5e4',
+          borderTopColor: colors.line,
           borderTopWidth: 1,
           height: 56 + insets.bottom,
           paddingBottom: Math.max(insets.bottom, 8),

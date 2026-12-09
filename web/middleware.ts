@@ -28,6 +28,7 @@ function isSignupPath(pathname: string) {
 function isSkippablePath(pathname: string) {
   if (pathname === "/mobile-unavailable") return true;
   if (pathname.startsWith("/api")) return true;
+  if (pathname === "/angels" || pathname.startsWith("/angels/")) return true;
   if (pathname.startsWith("/_next")) return true;
   if (pathname === "/favicon.ico") return true;
   if (/\.(?:css|js|map|json|png|jpg|jpeg|gif|webp|svg|ico|txt|woff2?)$/i.test(pathname)) {

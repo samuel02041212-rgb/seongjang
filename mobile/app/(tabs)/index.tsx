@@ -9,15 +9,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FeedPostCard } from '@/components/FeedPostCard';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { FeedPostCard } from '@/components/feed-post-card';
+import { useColors } from '@/lib/colors';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/config';
 import type { FeedPost } from '@/lib/types';
 
 export default function FeedScreen() {
-  const colors = Colors[useColorScheme() ?? 'light'];
+  const colors = useColors();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -82,7 +81,7 @@ export default function FeedScreen() {
               post={item}
               textColor={colors.text}
               mutedColor={colors.muted}
-              borderColor="#e7e5e4"
+              borderColor={colors.line}
             />
           )}
         />

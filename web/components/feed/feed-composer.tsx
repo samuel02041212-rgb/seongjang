@@ -121,7 +121,6 @@ export function FeedComposer({
       fd.append("file", uploadFile);
       const up = await fetch("/api/upload", {
         method: "POST",
-        credentials: "include",
         body: fd,
       });
       if (!up.ok) {
@@ -176,7 +175,6 @@ export function FeedComposer({
       : groupIds;
     const res = await fetch("/api/posts", {
       method: "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: title.trim(),

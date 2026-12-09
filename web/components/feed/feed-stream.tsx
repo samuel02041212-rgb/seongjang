@@ -242,7 +242,7 @@ export function FeedStream({
       try {
         const qs = new URLSearchParams({ date: feedDate });
         if (groupId) qs.set("groupId", groupId);
-        const res = await fetch(`/api/posts?${qs}`, { credentials: "include" });
+        const res = await fetch(`/api/posts?${qs}`);
         const data = (await res.json()) as unknown;
         if (cancelled) return;
 
@@ -301,7 +301,7 @@ export function FeedStream({
     try {
       const res = await fetch(
         `/api/posts/${encodeURIComponent(postId)}/like`,
-        { method: "POST", credentials: "include" },
+        { method: "POST" },
       );
       if (!res.ok) return;
       const body = (await res.json()) as {

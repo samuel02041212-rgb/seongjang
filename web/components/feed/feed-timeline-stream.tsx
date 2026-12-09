@@ -70,7 +70,7 @@ export function FeedTimelineStream({
       const qs = new URLSearchParams({ timeline: "1" });
       if (groupId) qs.set("groupId", groupId);
       if (cursor) qs.set("cursor", cursor);
-      const res = await fetch(`/api/posts?${qs}`, { credentials: "include" });
+      const res = await fetch(`/api/posts?${qs}`);
       const data = (await res.json()) as unknown;
       if (!res.ok || !Array.isArray(data)) {
         throw new Error(res.status === 401 ? "auth" : "fetch");
@@ -256,7 +256,7 @@ export function FeedTimelineStream({
     try {
       const res = await fetch(
         `/api/posts/${encodeURIComponent(postId)}/like`,
-        { method: "POST", credentials: "include" },
+        { method: "POST" },
       );
       if (!res.ok) return;
       const body = (await res.json()) as {
@@ -325,8 +325,6 @@ export function FeedTimelineStream({
     [viewerVariant, bringPostDockToFront, groupId, pinned],
   );
 
-  let lastDate = "";
-
   return (
     <>
       {source === "loading" ? (
@@ -346,8 +344,8 @@ export function FeedTimelineStream({
         <div className={feedPostListClass}>
           {posts.map((p, i) => {
             const dateIso = postFeedDateIso(p.createdAt);
-            const showDivider = dateIso !== lastDate;
-            lastDate = dateIso;
+            const showDivider =
+              i === 0 || dateIso !== postFeedDateIso(posts[i - 1].createdAt);
             return (
               <div key={p.id}>
                 {showDivider ? <FeedDateDivider dateIso={dateIso} /> : null}

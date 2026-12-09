@@ -57,7 +57,6 @@ export function GroupEditModal({ open, group, onClose, onSaved, patchPath }: Pro
       fd.append("file", uploadFile);
       const res = await fetch("/api/upload", {
         method: "POST",
-        credentials: "include",
         body: fd,
       });
       if (!res.ok) {
@@ -86,7 +85,6 @@ export function GroupEditModal({ open, group, onClose, onSaved, patchPath }: Pro
         patchPath ?? `/api/groups/${encodeURIComponent(group!.id)}`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             name: name.trim(),

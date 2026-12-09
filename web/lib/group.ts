@@ -36,12 +36,3 @@ export async function isGroupAdmin(userId: string, groupId: string) {
   });
   return !!g;
 }
-
-export async function userManagesAnyGroup(userId: string) {
-  try {
-    const n = await prisma.smallGroup.count({ where: { adminId: userId } });
-    return n > 0;
-  } catch {
-    return false;
-  }
-}

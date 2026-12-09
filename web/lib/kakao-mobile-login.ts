@@ -1,4 +1,4 @@
-import { ADMIN_USER_EMAIL } from "@/lib/auth-constants";
+import { isAdminUser } from "@/lib/auth-constants";
 import { kakaoClientId, kakaoClientSecret } from "@/lib/kakao-auth-env";
 import {
   kakaoProfileFields,
@@ -60,6 +60,20 @@ async function upsertKakaoAccount(
 ) {
   const fields = kakaoProfileFields(profile);
   const providerAccountId = String(profile.id);
+  const tokenData = {
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token ?? null,
+    expires_at: tokens.expires_in
+      ? Math.floor(Date.now() / 1000) + tokens.expires_in
+      : null,
+    token_type: tokens.token_type ?? "bearer",
+  };
+  const newAccount = {
+    type: "oauth",
+    provider: "kakao",
+    providerAccountId,
+    ...tokenData,
+  };
 
   const existing = await prisma.account.findUnique({
     where: {
@@ -71,8 +85,14 @@ async function upsertKakaoAccount(
     select: { userId: true, id: true },
   });
 
-  let userId = existing?.userId;
-  if (!userId) {
+  let userId: string;
+  if (existing) {
+    await prisma.account.update({
+      where: { id: existing.id },
+      data: tokenData,
+    });
+    userId = existing.userId;
+  } else {
     try {
       const user = await prisma.user.create({
         data: {
@@ -83,19 +103,7 @@ async function upsertKakaoAccount(
           signupSource: "kakao",
           ...(fields.gender ? { gender: fields.gender } : {}),
           ...(fields.birthDate ? { birthDate: fields.birthDate } : {}),
-          accounts: {
-            create: {
-              type: "oauth",
-              provider: "kakao",
-              providerAccountId,
-              access_token: tokens.access_token,
-              refresh_token: tokens.refresh_token ?? null,
-              expires_at: tokens.expires_in
-                ? Math.floor(Date.now() / 1000) + tokens.expires_in
-                : null,
-              token_type: tokens.token_type ?? "bearer",
-            },
-          },
+          accounts: { create: newAccount },
         },
         select: { id: true },
       });
@@ -107,33 +115,10 @@ async function upsertKakaoAccount(
       });
       if (!byEmail) throw new Error("user_create_failed");
       await prisma.account.create({
-        data: {
-          userId: byEmail.id,
-          type: "oauth",
-          provider: "kakao",
-          providerAccountId,
-          access_token: tokens.access_token,
-          refresh_token: tokens.refresh_token ?? null,
-          expires_at: tokens.expires_in
-            ? Math.floor(Date.now() / 1000) + tokens.expires_in
-            : null,
-          token_type: tokens.token_type ?? "bearer",
-        },
+        data: { userId: byEmail.id, ...newAccount },
       });
       userId = byEmail.id;
     }
-  } else {
-    await prisma.account.update({
-      where: { id: existing!.id },
-      data: {
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token ?? null,
-        expires_at: tokens.expires_in
-          ? Math.floor(Date.now() / 1000) + tokens.expires_in
-          : null,
-        token_type: tokens.token_type ?? "bearer",
-      },
-    });
   }
 
   const account = {
@@ -172,8 +157,7 @@ export async function loginWithKakaoCode(opts: {
   const remember = opts.remember !== false;
   const payload = {
     sub: dbUser.id,
-    isAdmin:
-      dbUser.email === ADMIN_USER_EMAIL || Boolean(dbUser.isAdmin),
+    isAdmin: isAdminUser(dbUser),
     registrationApproved: dbUser.registrationApproved,
     profileComplete: isProfileComplete(dbUser),
     remember,

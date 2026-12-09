@@ -81,9 +81,7 @@ export function PinnedAnnouncementProvider({
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/announcements/pinned", {
-          credentials: "include",
-        });
+        const res = await fetch("/api/announcements/pinned");
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as unknown;
         if (!cancelled && Array.isArray(data)) {
@@ -130,9 +128,7 @@ export function PinnedAnnouncementProvider({
   const openPost = useCallback(async (id: string) => {
     setListOpen(false);
     try {
-      const res = await fetch(`/api/posts/${encodeURIComponent(id)}`, {
-        credentials: "include",
-      });
+      const res = await fetch(`/api/posts/${encodeURIComponent(id)}`);
       if (!res.ok) return;
       setDetailPost((await res.json()) as FeedPostJson);
     } catch {

@@ -1,20 +1,18 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { Link } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { useColors } from '@/lib/colors';
 
 export default function NotFoundScreen() {
-  return (
-    <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>This screen doesn't exist.</Text>
+  const colors = useColors();
 
-        <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Go to home screen!</Text>
-        </Link>
-      </View>
-    </>
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.text }]}>없는 화면입니다.</Text>
+      <Link href="/" style={[styles.link, { color: colors.muted }]}>
+        홈으로 가기
+      </Link>
+    </View>
   );
 }
 
@@ -27,14 +25,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   link: {
     marginTop: 15,
     paddingVertical: 15,
-  },
-  linkText: {
     fontSize: 14,
-    color: '#2e78b7',
+    textDecorationLine: 'underline',
   },
 });

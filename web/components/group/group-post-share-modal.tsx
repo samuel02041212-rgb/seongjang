@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { GroupAvatar } from "@/components/group/group-avatar";
 import type { GroupJson } from "@/lib/group-types";
@@ -13,20 +13,17 @@ type Props = {
   pending?: boolean;
 };
 
-export function GroupPostShareModal({
-  open,
+export function GroupPostShareModal({ open, ...props }: Props) {
+  return open ? <ShareDialog {...props} /> : null;
+}
+
+function ShareDialog({
   groups,
   onClose,
   onConfirm,
   pending = false,
-}: Props) {
+}: Omit<Props, "open">) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (open) setSelected(new Set());
-  }, [open]);
-
-  if (!open) return null;
 
   function toggle(id: string) {
     setSelected((prev) => {

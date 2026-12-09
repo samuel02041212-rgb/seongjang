@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { ADMIN_USER_EMAIL } from "@/lib/auth-constants";
+import { isAdminUser } from "@/lib/auth-constants";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/require-admin";
 
@@ -14,13 +14,13 @@ function mapUser(u: {
   gender: string | null;
   birthDate: Date | null;
   signupSource: string;
+  isAdmin: boolean;
 }) {
-  const isAdminUser = u.email === ADMIN_USER_EMAIL;
   return {
     _id: u.id,
     username: u.name ?? "",
     email: u.email,
-    role: isAdminUser ? "admin" : undefined,
+    role: isAdminUser(u) ? "admin" : undefined,
     isApproved: u.registrationApproved,
     createdAt: u.createdAt.toISOString(),
     church: u.church || null,
@@ -47,6 +47,7 @@ export async function GET() {
         gender: true,
         birthDate: true,
         signupSource: true,
+        isAdmin: true,
       },
     });
     return NextResponse.json(users.map(mapUser));

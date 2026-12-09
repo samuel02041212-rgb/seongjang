@@ -1,4 +1,4 @@
-import { KRV_BOOK_ORDER, getKrvBookLabel } from "@/lib/krvBookOrder";
+import { KRV_BOOK_ORDER, getKrvBookLabel } from "@/lib/krv-book-order";
 
 export type BibleReadingRange = {
   bibleBookKey: string;

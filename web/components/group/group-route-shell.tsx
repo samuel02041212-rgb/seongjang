@@ -36,9 +36,7 @@ export function GroupRouteShell({
     } else {
       void (async () => {
         try {
-          const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}`, {
-            credentials: "include",
-          });
+          const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}`);
           if (!res.ok || cancelled) return;
           const data = (await res.json()) as {
             id: string;

@@ -241,7 +241,7 @@ export function HomeClient() {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/me", { credentials: "include" });
+        const res = await fetch("/api/me");
         if (!res.ok) return;
         const data = (await res.json()) as MeJson | null;
         if (!cancelled && data) setMe(data);

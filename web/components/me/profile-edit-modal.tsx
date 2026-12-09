@@ -64,7 +64,6 @@ export function ProfileEditModal({
       fd.append("file", uploadFile);
       const res = await fetch("/api/upload", {
         method: "POST",
-        credentials: "include",
         body: fd,
       });
       if (!res.ok) {
@@ -95,7 +94,6 @@ export function ProfileEditModal({
     try {
       const res = await fetch("/api/me", {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),

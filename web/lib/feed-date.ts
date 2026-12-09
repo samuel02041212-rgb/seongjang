@@ -4,16 +4,6 @@ export function feedTodayIso(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: FEED_TZ });
 }
 
-export function feedDateLabel(iso: string): string {
-  const noon = new Date(`${iso}T12:00:00+09:00`);
-  return noon.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: FEED_TZ,
-  });
-}
-
 export function feedDateAddDays(iso: string, days: number): string {
   const t = new Date(`${iso}T12:00:00+09:00`);
   t.setUTCDate(t.getUTCDate() + days);

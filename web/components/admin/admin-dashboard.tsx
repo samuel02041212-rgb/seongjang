@@ -177,7 +177,7 @@ function AdminManagePanel() {
   const [loadErr, setLoadErr] = useState("");
 
   const loadUsers = useCallback(async () => {
-    const res = await fetch("/api/admin/users", { credentials: "include" });
+    const res = await fetch("/api/admin/users");
     if (!res.ok) {
       setLoadErr("사용자 목록을 불러오지 못했습니다.");
       return;
@@ -186,13 +186,13 @@ function AdminManagePanel() {
   }, []);
 
   const loadPending = useCallback(async () => {
-    const res = await fetch("/api/admin/pending-users", { credentials: "include" });
+    const res = await fetch("/api/admin/pending-users");
     if (!res.ok) return;
     setPending(await res.json());
   }, []);
 
   const loadPosts = useCallback(async () => {
-    const res = await fetch("/api/admin/posts", { credentials: "include" });
+    const res = await fetch("/api/admin/posts");
     if (!res.ok) {
       setLoadErr("게시글 목록을 불러오지 못했습니다.");
       return;
@@ -228,7 +228,6 @@ function AdminManagePanel() {
   async function approveUser(id: string) {
     const res = await fetch(`/api/admin/users/${id}/approve`, {
       method: "POST",
-      credentials: "include",
     });
     if (!res.ok) {
       alert("승인 실패");
@@ -242,7 +241,6 @@ function AdminManagePanel() {
     if (!confirm("정말 거절(삭제)할까요?")) return;
     const res = await fetch(`/api/admin/users/${id}`, {
       method: "DELETE",
-      credentials: "include",
     });
     if (!res.ok) {
       alert("거절 실패");
@@ -256,7 +254,6 @@ function AdminManagePanel() {
     if (!confirm("게시글을 삭제할까요?")) return;
     const res = await fetch(`/api/admin/posts/${id}`, {
       method: "DELETE",
-      credentials: "include",
     });
     if (!res.ok) {
       alert("삭제 실패");
@@ -468,16 +465,14 @@ function AdminGroupPanel() {
 
   const loadRequests = useCallback(async () => {
     setLoadingRequests(true);
-    const res = await fetch("/api/admin/group-creation-requests", {
-      credentials: "include",
-    });
+    const res = await fetch("/api/admin/group-creation-requests");
     if (res.ok) setRequests(await res.json());
     setLoadingRequests(false);
   }, []);
 
   const loadGroups = useCallback(async () => {
     setLoadingGroups(true);
-    const res = await fetch("/api/admin/groups", { credentials: "include" });
+    const res = await fetch("/api/admin/groups");
     if (res.ok) setGroups(await res.json());
     else setGroups([]);
     setLoadingGroups(false);
@@ -494,7 +489,7 @@ function AdminGroupPanel() {
   async function review(id: string, action: "approve" | "reject") {
     const res = await fetch(
       `/api/admin/group-creation-requests/${encodeURIComponent(id)}/${action}`,
-      { method: "POST", credentials: "include" },
+      { method: "POST" },
     );
     if (!res.ok) {
       alert("처리에 실패했습니다.");
@@ -522,7 +517,6 @@ function AdminGroupPanel() {
     if (!confirm(`"${name}" 소그룹을 삭제할까요? 되돌릴 수 없습니다.`)) return;
     const res = await fetch(`/api/admin/groups/${encodeURIComponent(id)}`, {
       method: "DELETE",
-      credentials: "include",
     });
     if (!res.ok) {
       alert("삭제에 실패했습니다.");
@@ -732,9 +726,7 @@ function AdminSchedulePanel() {
       from: gridStart.toISOString(),
       to: gridEnd.toISOString(),
     });
-    const res = await fetch(`/api/admin/schedule?${qs}`, {
-      credentials: "include",
-    });
+    const res = await fetch(`/api/admin/schedule?${qs}`);
     setEvents(res.ok ? await res.json() : []);
   }, [viewMonth]);
 
@@ -818,7 +810,6 @@ function AdminSchedulePanel() {
       : "/api/admin/schedule";
     const res = await fetch(url, {
       method: id ? "PUT" : "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(id ? { ...payload } : payload),
     });
@@ -836,7 +827,6 @@ function AdminSchedulePanel() {
     if (!confirm("이 일정을 삭제할까요?")) return;
     const res = await fetch(`/api/admin/schedule/${encodeURIComponent(id)}`, {
       method: "DELETE",
-      credentials: "include",
     });
     if (!res.ok) {
       alert("삭제 실패");

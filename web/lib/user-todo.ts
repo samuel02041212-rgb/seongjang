@@ -27,11 +27,3 @@ export function todoDdayLabel(todoDate: string, todayIso: string): string {
   if (diff > 0) return `D-${diff}`;
   return `D+${-diff}`;
 }
-
-export type DayTodoStatus = "none" | "pending" | "allDone";
-
-export function dayTodoStatus(todos: UserTodoJson[]): DayTodoStatus {
-  if (todos.length === 0) return "none";
-  if (todos.every((t) => t.done)) return "allDone";
-  return "pending";
-}

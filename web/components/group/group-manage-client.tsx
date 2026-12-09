@@ -29,7 +29,7 @@ export function GroupManageClient({
   const loadGroups = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/groups/mine", { credentials: "include" });
+      const res = await fetch("/api/groups/mine");
       if (!res.ok) {
         setGroups([]);
         return;
@@ -58,7 +58,6 @@ export function GroupManageClient({
     try {
       const res = await fetch(
         `/api/groups/${encodeURIComponent(groupId)}/join-requests`,
-        { credentials: "include" },
       );
       if (!res.ok) {
         setJoinReqs([]);
@@ -86,7 +85,7 @@ export function GroupManageClient({
     if (!active) return;
     const res = await fetch(
       `/api/groups/${encodeURIComponent(active.id)}/join-requests/${encodeURIComponent(reqId)}/${action}`,
-      { method: "POST", credentials: "include" },
+      { method: "POST" },
     );
     if (!res.ok) return;
     await loadJoinReqs(active.id);

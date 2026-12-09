@@ -7,13 +7,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { tryParseKrvRef } from "@/lib/bibleKrv";
-import type { KrvBibleJson } from "@/lib/bibleKrv";
+import { tryParseKrvRef } from "@/lib/krv-bible";
+import type { KrvBibleJson } from "@/lib/krv-bible";
 import {
   getKrvBookLabel,
   KRV_BOOK_FULL_NAMES,
   KRV_BOOK_ORDER,
-} from "@/lib/krvBookOrder";
+} from "@/lib/krv-book-order";
 
 type SearchHit = { book: string; ch: string; vs: string; text: string };
 
@@ -32,7 +32,7 @@ export function BibleViewer() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/bible/krv.json", { credentials: "same-origin" })
+    fetch("/bible/krv.json")
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.json() as Promise<KrvBibleJson>;

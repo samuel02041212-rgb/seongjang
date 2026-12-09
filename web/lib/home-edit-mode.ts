@@ -1,36 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const CHANGE_EVENT = "homeEditModeChange";
 
 let open = false;
 
-export function toggleHomeEditMode() {
-  open = !open;
-  window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: open }));
+function subscribe(onChange: () => void) {
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => window.removeEventListener(CHANGE_EVENT, onChange);
 }
 
 export function setHomeEditMode(next: boolean) {
   open = next;
-  window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: open }));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function toggleHomeEditMode() {
+  setHomeEditMode(!open);
 }
 
 export function useHomeEditMode(): [boolean, (next: boolean) => void] {
-  const [state, setState] = useState(open);
-
-  useEffect(() => {
-    setState(open);
-    const onChange = (e: Event) => {
-      setState(Boolean((e as CustomEvent<boolean>).detail));
-    };
-    window.addEventListener(CHANGE_EVENT, onChange);
-    return () => window.removeEventListener(CHANGE_EVENT, onChange);
-  }, []);
-
-  const set = useCallback((next: boolean) => {
-    setHomeEditMode(next);
-  }, []);
-
-  return [state, set];
+  return [useSyncExternalStore(subscribe, () => open, () => false), setHomeEditMode];
 }

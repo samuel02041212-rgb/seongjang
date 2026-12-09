@@ -24,7 +24,7 @@ export function GroupJoinModal({ open, onClose, onJoined }: GroupJoinModalProps)
       const qs = query.trim()
         ? `?q=${encodeURIComponent(query.trim())}`
         : "";
-      const res = await fetch(`/api/groups${qs}`, { credentials: "include" });
+      const res = await fetch(`/api/groups${qs}`);
       if (!res.ok) {
         setHits([]);
         return;
@@ -65,7 +65,6 @@ export function GroupJoinModal({ open, onClose, onJoined }: GroupJoinModalProps)
     try {
       const res = await fetch("/api/groups/join-requests", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ groupId }),
       });

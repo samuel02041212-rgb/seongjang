@@ -86,7 +86,6 @@ function PollBubble({
       `/api/groups/${encodeURIComponent(groupId)}/messages/${encodeURIComponent(msg.id)}/vote`,
       {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ optionIndex: i }),
       },
@@ -270,9 +269,7 @@ export function GroupRoomView({
 
   const loadRoom = useCallback(async () => {
     try {
-      const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/room`, {
-        credentials: "include",
-      });
+      const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/room`);
       if (!res.ok) {
         setRoom(null);
         return;
@@ -291,7 +288,6 @@ export function GroupRoomView({
           : "";
         const res = await fetch(
           `/api/groups/${encodeURIComponent(groupId)}/messages${qs}`,
-          { credentials: "include" },
         );
         if (!res.ok) return;
         const batch = (await res.json()) as GroupChatMsgJson[];
@@ -336,7 +332,6 @@ export function GroupRoomView({
         `/api/groups/${encodeURIComponent(groupId)}/messages`,
         {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ kind, content }),
         },
@@ -369,7 +364,6 @@ export function GroupRoomView({
     fd.append("file", uploadFile);
     const res = await fetch("/api/upload", {
       method: "POST",
-      credentials: "include",
       body: fd,
     });
     if (!res.ok) return;
@@ -411,9 +405,7 @@ export function GroupRoomView({
 
   const openPostDetail = useCallback(async (postId: string) => {
     try {
-      const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
-        credentials: "include",
-      });
+      const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`);
       if (!res.ok) return;
       setDetailPost((await res.json()) as FeedPostJson);
     } catch {
@@ -424,9 +416,7 @@ export function GroupRoomView({
   const refreshDetailPost = useCallback(async () => {
     if (!detailPost) return;
     try {
-      const res = await fetch(`/api/posts/${encodeURIComponent(detailPost.id)}`, {
-        credentials: "include",
-      });
+      const res = await fetch(`/api/posts/${encodeURIComponent(detailPost.id)}`);
       if (res.ok) setDetailPost((await res.json()) as FeedPostJson);
     } catch {
       void 0;

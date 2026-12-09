@@ -67,7 +67,7 @@ export function MePageClient() {
 
   const loadMe = useCallback(async () => {
     try {
-      const res = await fetch("/api/me", { credentials: "include" });
+      const res = await fetch("/api/me");
       if (!res.ok) return;
       const data = (await res.json()) as MeJson | null;
       if (data) setMe(data);
