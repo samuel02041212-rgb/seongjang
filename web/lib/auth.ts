@@ -83,6 +83,12 @@ export async function requireUser(req: Request, allowIncomplete = false) {
   return user;
 }
 
+export async function requireAdmin(req: Request) {
+  const user = await requireUser(req);
+  if (user.role !== "ADMIN") fail(403, "권한이 없습니다.");
+  return user;
+}
+
 export async function deleteSession(req: Request) {
   const token = tokenOf(req);
   if (token) await prisma.session.deleteMany({ where: { tokenHash: sha256(token) } });

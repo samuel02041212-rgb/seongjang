@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useMe, useSession } from "@/components/session";
-import { Avatar, Button, Field } from "@/components/ui";
+import { Avatar, Button, Chip, Field, Section } from "@/components/ui";
 import { api, errorText, type Author, type NotificationType } from "@/lib/client";
 
 const NOTIFY: [NotificationType, string][] = [
@@ -18,27 +18,6 @@ const NOTIFY: [NotificationType, string][] = [
 ];
 
 const PROVIDER = { KAKAO: "카카오", APPLE: "Apple", EMAIL: "이메일" } as const;
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
-      <h2 className="mb-4 font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full border px-3.5 py-1.5 text-sm ${on ? "border-accent bg-accent font-semibold text-accent-foreground" : "border-line hover:bg-accent-soft"}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function Settings() {
   const me = useMe();

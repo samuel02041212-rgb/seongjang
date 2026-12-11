@@ -96,6 +96,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             trigger={<Avatar user={me} size={32} />}
             items={[
               { label: "내 묵상", onClick: () => router.push("/me") },
+              { label: "북마크", onClick: () => router.push("/bookmarks") },
+              ...(me.role === "USER" ? [] : [{ label: "성장 관리 (임원)", onClick: () => router.push("/communities/seongjang/manage") }]),
+              ...(me.role === "ADMIN" ? [{ label: "관리자 페이지", onClick: () => router.push("/admin") }] : []),
               { label: "설정", onClick: () => router.push("/settings") },
               { label: "로그아웃", onClick: () => void signOut() },
             ]}

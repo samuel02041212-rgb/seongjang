@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useState } from "react";
 
 import { useMe, useSession } from "@/components/session";
-import { Avatar, Button, Empty, Field, Loading, Menu } from "@/components/ui";
-import { api, errorText, todayKst, type Author, type Community } from "@/lib/client";
+import { Avatar, Button, Empty, Field, Loading, Menu, Section } from "@/components/ui";
+import { api, errorText, kstDay, todayKst, type Author, type Community } from "@/lib/client";
 
 type Request = { id: string; message: string; createdAt: string; user: Author };
 type DayPassage = { date: string; ref: string; label: string };
+type Notice = { id: string; title: string; body: string; createdAt: string };
 
 const DAYS = 14;
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -19,26 +20,83 @@ function addDays(date: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
-      <h2 className="mb-4 font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 async function fetchAll(id: string, today: string) {
   const info = await api<Community>(`/api/communities/${id}`);
   const { passages } = await api<{ passages: DayPassage[] }>(
     `/api/communities/${id}/passages?from=${today}&to=${addDays(today, DAYS - 1)}`,
   );
-  if (info.isDefault || !info.canManage) return { info, passages, requests: [], members: [] };
+  if (!info.canManage) return { info, passages, requests: [], members: [], notices: [] };
+  if (info.isDefault) {
+    const { notices } = await api<{ notices: Notice[] }>(`/api/communities/${id}/notices`);
+    return { info, passages, requests: [], members: [], notices };
+  }
   const [r, m] = await Promise.all([
     api<{ requests: Request[] }>(`/api/communities/${id}/requests`),
     api<{ members: Author[] }>(`/api/communities/${id}/members`),
   ]);
-  return { info, passages, requests: r.requests, members: m.members };
+  return { info, passages, requests: r.requests, members: m.members, notices: [] };
+}
+
+/** 성장 공지 쓰기·지우기 (임원·관리자) */
+function Notices({ id, notices, onChange }: { id: string; notices: Notice[]; onChange: () => void }) {
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [error, setError] = useState("");
+
+  async function post() {
+    setError("");
+    try {
+      await api(`/api/communities/${id}/notices`, "POST", { title, body });
+      setTitle("");
+      setBody("");
+      onChange();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  async function remove(n: Notice) {
+    if (!confirm(`"${n.title}" 공지를 지울까요?`)) return;
+    await api(`/api/notices/${n.id}`, "DELETE").catch((e) => alert(errorText(e)));
+    onChange();
+  }
+
+  return (
+    <Section title="공지">
+      <p className="mb-3 text-sm text-muted">가장 최근 공지 하나가 홈 화면에 보여요.</p>
+      <div className="flex flex-col gap-2">
+        <Field placeholder="제목" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <textarea
+          rows={3}
+          maxLength={2000}
+          placeholder="내용 (선택)"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          className="rounded-xl border border-line bg-surface px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
+        />
+        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        <Button onClick={() => void post()} disabled={!title.trim()} className="self-end">
+          공지 올리기
+        </Button>
+      </div>
+      {notices.length ? (
+        <div className="mt-4 divide-y divide-line border-t border-line">
+          {notices.map((n) => (
+            <div key={n.id} className="flex items-start gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{n.title}</p>
+                {n.body ? <p className="whitespace-pre-wrap text-sm text-muted">{n.body}</p> : null}
+                <p className="text-xs text-muted">{kstDay(n.createdAt)}</p>
+              </div>
+              <Button kind="text" onClick={() => void remove(n)}>
+                지우기
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </Section>
+  );
 }
 
 /** 날짜 한 줄: 본문 입력·저장·지우기 */
@@ -90,6 +148,7 @@ export default function ManageCommunity({ params }: { params: Promise<{ id: stri
   const [passages, setPassages] = useState<DayPassage[]>([]);
   const [requests, setRequests] = useState<Request[]>([]);
   const [members, setMembers] = useState<Author[]>([]);
+  const [notices, setNotices] = useState<Notice[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [copied, setCopied] = useState(false);
@@ -106,6 +165,7 @@ export default function ManageCommunity({ params }: { params: Promise<{ id: stri
           setDescription(d.info.description);
           setRequests(d.requests);
           setMembers(d.members);
+          setNotices(d.notices);
         },
         (e) => setError(errorText(e)),
       ),
@@ -163,7 +223,9 @@ export default function ManageCommunity({ params }: { params: Promise<{ id: stri
             <p className="text-muted">대기 중인 신청이 없어요.</p>
           )}
         </Section>
-      ) : null}
+      ) : (
+        <Notices id={id} notices={notices} onChange={() => void load()} />
+      )}
 
       <Section title={`날짜별 본문 (앞으로 ${DAYS}일)`}>
         <p className="mb-2 text-sm text-muted">비워 두고 저장하면 그날 본문이 지워져요. 앱에서는 오늘 본문만 바꿀 수 있어요.</p>

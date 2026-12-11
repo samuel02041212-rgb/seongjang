@@ -66,6 +66,50 @@ body {
   text-wrap: pretty;
 }
 
+.policy {
+  line-height: 1.8;
+  word-break: keep-all;
+}
+.policy h1 {
+  margin-bottom: 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.policy h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.policy p,
+.policy ul,
+.policy ol,
+.policy table {
+  margin-bottom: 0.75rem;
+}
+.policy ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.policy ol {
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+.policy table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.policy th,
+.policy td {
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+.policy th {
+  background: var(--accent-soft);
+}
+
 .feed-post-book-meta {
   word-break: keep-all;
   overflow-wrap: break-word;

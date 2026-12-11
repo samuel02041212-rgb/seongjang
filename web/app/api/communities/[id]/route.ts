@@ -1,9 +1,16 @@
 import { z } from "zod";
 
-import { body, handler } from "@/lib/api";
-import { requireUser } from "@/lib/auth";
+import { body, fail, handler } from "@/lib/api";
+import { requireAdmin, requireUser } from "@/lib/auth";
 import { labelOf } from "@/lib/bible";
-import { canManage, findCommunity, newInviteCode, requireManager, requireMember } from "@/lib/communities";
+import {
+  canManage,
+  DEFAULT_COMMUNITY_ID,
+  findCommunity,
+  newInviteCode,
+  requireManager,
+  requireMember,
+} from "@/lib/communities";
 import { dateOnly, todayKst } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
@@ -51,4 +58,13 @@ export const PATCH = handler(async (req, { id }) => {
     where: { id },
     data: { ...data, ...(resetInvite ? { inviteCode: newInviteCode() } : {}) },
   });
+});
+
+/** 공동체 삭제 (관리자, 성장 제외). 글은 남고 이 공동체 공유만 사라진다. */
+export const DELETE = handler(async (req, { id }) => {
+  await requireAdmin(req);
+  const c = await findCommunity(id);
+  if (c.isDefault) fail(400, "성장 공동체는 지울 수 없습니다.");
+  await prisma.user.updateMany({ where: { mainCommunityId: id }, data: { mainCommunityId: DEFAULT_COMMUNITY_ID } });
+  await prisma.community.delete({ where: { id } });
 });

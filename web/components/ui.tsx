@@ -56,6 +56,27 @@ export function Avatar({ user, size = 40 }: { user: { nickname: string | null; i
   );
 }
 
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5">
+      <h2 className="mb-4 font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-3.5 py-1.5 text-sm ${on ? "border-accent bg-accent font-semibold text-accent-foreground" : "border-line hover:bg-accent-soft"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function Loading() {
   return <p className="py-16 text-center text-muted">불러오는 중…</p>;
 }

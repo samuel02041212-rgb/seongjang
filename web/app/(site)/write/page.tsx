@@ -5,7 +5,7 @@ import { use, useEffect, useRef, useState } from "react";
 
 import { PassageText } from "@/components/passage";
 import { useMe, useSession } from "@/components/session";
-import { Button, Field } from "@/components/ui";
+import { Button, Chip, Field } from "@/components/ui";
 import { api, errorText, uploadImage, type Community, type Passage, type Post } from "@/lib/client";
 
 /** 올릴 사진: 새로 고른 것은 file, 이미 올린 것은 url만 */
@@ -20,18 +20,6 @@ const verseText = (p: Passage) =>
   p.verses
     .map((v) => (p.verses.length > 1 ? `${p.verses[0].chapter !== v.chapter ? `${v.chapter}:` : ""}${v.verse} ` : "") + v.text)
     .join("\n");
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full border px-3.5 py-1.5 text-sm ${on ? "border-accent bg-accent font-semibold text-accent-foreground" : "border-line hover:bg-accent-soft"}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function Write({ searchParams }: { searchParams: Promise<{ edit?: string; ref?: string }> }) {
   const { edit, ref: startRef } = use(searchParams);

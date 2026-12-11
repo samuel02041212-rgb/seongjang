@@ -7,12 +7,14 @@ import { use, useCallback, useEffect, useState } from "react";
 import { useModeration } from "@/components/moderation";
 import { PassageText } from "@/components/passage";
 import { PostCard } from "@/components/post-card";
+import { useMe } from "@/components/session";
 import { Avatar, Button, Empty, Loading, Menu } from "@/components/ui";
 import { api, errorText, timeAgo, type Comment, type Post } from "@/lib/client";
 
 export default function PostDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const me = useMe();
   const { report, block, dialog } = useModeration();
   const [post, setPost] = useState<Post | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,19 +71,31 @@ export default function PostDetail({ params }: { params: Promise<{ id: string }>
   if (error) return <Empty text={error} />;
   if (!post) return <Loading />;
 
-  const postMenu = post.mine
-    ? [
-        { label: "수정", onClick: () => router.push(`/write?edit=${post.id}`) },
-        { label: "삭제", onClick: () => void remove(), danger: true },
-      ]
-    : [
-        { label: "신고하기", onClick: () => report({ postId: post.id }) },
-        { label: "작성자 차단", onClick: () => void block(post.author, () => router.replace("/")), danger: true },
-      ];
+  const staff = me.role !== "USER";
+  const postMenu = [
+    ...(post.mine
+      ? [
+          { label: "수정", onClick: () => router.push(`/write?edit=${post.id}`) },
+          { label: "삭제", onClick: () => void remove(), danger: true },
+        ]
+      : [
+          { label: "신고하기", onClick: () => report({ postId: post.id }) },
+          { label: "작성자 차단", onClick: () => void block(post.author, () => router.replace("/")), danger: true },
+        ]),
+    ...(staff
+      ? [
+          {
+            label: post.hidden ? "숨김 해제 (임원)" : "숨기기 (임원)",
+            danger: !post.hidden,
+            onClick: () => void api(`/api/posts/${id}/hidden`, post.hidden ? "DELETE" : "PUT").then(load, (e) => alert(errorText(e))),
+          },
+        ]
+      : []),
+  ];
 
   const commentMenu = (cm: Comment) => [
     { label: "답글 달기", onClick: () => setReplyTo(cm) },
-    ...(cm.mine || post.mine
+    ...(cm.mine || post.mine || staff
       ? [
           {
             label: "삭제",
@@ -125,6 +139,7 @@ export default function PostDetail({ params }: { params: Promise<{ id: string }>
   return (
     <div className={`grid gap-6 ${post.passageRef ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
       <main className="mx-auto w-full max-w-2xl">
+        {post.hidden ? <p className="mb-3 rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-500">임원·관리자가 숨긴 글이에요. 작성자와 임원만 볼 수 있어요.</p> : null}
         <div className="overflow-hidden rounded-2xl border border-line bg-surface">
           <PostCard post={post} full menu={postMenu} />
         </div>
