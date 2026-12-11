@@ -1,6 +1,6 @@
 # 성경나눔장소 (seongjang)
 
-교회 공동체용 성경 묵상·나눔 서비스. 운영: https://www.sda-growth.com (Vercel, 루트 = `web/`, DB = Neon Postgres). 지금 배포는 연습용.
+교회 공동체용 성경 묵상·나눔 서비스. 운영: https://www.sdagrowth.com (Vercel, 루트 = `web/`, DB = Neon Postgres). 지금 배포는 연습용.
 
 **기획서: `PLAN.md` — 모든 개발은 이 문서 기준.** (앱 메인)
 

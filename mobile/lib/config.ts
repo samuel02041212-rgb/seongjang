@@ -10,10 +10,10 @@ function devApi() {
 
 export const API_BASE_URL = __DEV__
   ? devApi()
-  : process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || 'https://www.sda-growth.com';
+  : process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || 'https://www.sdagrowth.com';
 
 /** 웹 전용 화면(개설 신청, 약관 등) 주소 */
-export const WEB_URL = 'https://www.sda-growth.com';
+export const WEB_URL = 'https://www.sdagrowth.com';
 
 // TODO(출시 전): 스토어 심사용 문의처 이메일
 export const CONTACT_EMAIL = '';

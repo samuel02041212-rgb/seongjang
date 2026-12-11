@@ -11,7 +11,7 @@ export async function sendCodeMail(to: string, code: string) {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
-      from: process.env.MAIL_FROM ?? "성경나눔장소 <no-reply@sda-growth.com>",
+      from: process.env.MAIL_FROM ?? "성경나눔장소 <no-reply@sdagrowth.com>",
       to,
       subject: `[성장] 인증번호 ${code}`,
       text: `성경나눔장소 인증번호는 ${code} 입니다.\n10분 안에 입력해 주세요.`,
