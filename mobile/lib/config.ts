@@ -15,5 +15,5 @@ export const API_BASE_URL = __DEV__
 /** 웹 전용 화면(개설 신청, 약관 등) 주소 */
 export const WEB_URL = 'https://www.sdagrowth.com';
 
-// TODO(출시 전): 스토어 심사용 문의처 이메일
-export const CONTACT_EMAIL = '';
+/** 문의처 (설정의 "문의하기") */
+export const CONTACT_EMAIL = 'growth0213@gmail.com';

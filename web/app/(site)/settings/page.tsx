@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useMe, useSession } from "@/components/session";
 import { Avatar, Button, Chip, Field, Section } from "@/components/ui";
 import { api, errorText, type Author, type NotificationType } from "@/lib/client";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const NOTIFY: [NotificationType, string][] = [
   ["COMMENT", "내 묵상에 댓글"],
@@ -254,6 +255,9 @@ export default function Settings() {
           <Link href="/privacy" className="hover:underline">
             개인정보처리방침
           </Link>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">
+            문의하기
+          </a>
         </div>
       </Section>
 
