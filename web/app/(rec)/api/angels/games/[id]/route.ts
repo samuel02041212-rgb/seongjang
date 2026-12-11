@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import type { Guess } from "@/lib/angels/engine";
-import type { Input } from "@/lib/angels/minigames";
+import type { Guess } from "@/app/(rec)/_lib/angels/engine";
+import type { Input } from "@/app/(rec)/_lib/angels/minigames";
 import {
   adminAction,
   adminView,
@@ -11,8 +11,8 @@ import {
   playerView,
   screenView,
   type GameState,
-} from "@/lib/angels/game";
-import { isAdmin, loadGame, mutateGame } from "@/lib/angels/store";
+} from "@/app/(rec)/_lib/angels/game";
+import { isAdmin, loadGame, mutateGame } from "@/app/(rec)/_lib/angels/store";
 
 export const dynamic = "force-dynamic";
 

@@ -2,7 +2,7 @@
 
 import { use, useState } from "react";
 
-import { PHASE_LABEL, type AdminView, type PlayerView } from "@/lib/angels/game";
+import { PHASE_LABEL, type AdminView, type PlayerView } from "@/app/(rec)/_lib/angels/game";
 
 import { Countdown, MiniResult, OfflineBar, PlayerScreen, Qr, TestBadge, post, useOrigin, usePoll } from "../../shared";
 

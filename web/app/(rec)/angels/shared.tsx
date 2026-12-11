@@ -3,9 +3,9 @@
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import type { Guess } from "@/lib/angels/engine";
-import type { Input } from "@/lib/angels/minigames";
-import { PHASE_LABEL, type PlayerView } from "@/lib/angels/game";
+import type { Guess } from "@/app/(rec)/_lib/angels/engine";
+import type { Input } from "@/app/(rec)/_lib/angels/minigames";
+import { PHASE_LABEL, type PlayerView } from "@/app/(rec)/_lib/angels/game";
 
 export async function post<T = { error?: string }>(url: string, body: unknown): Promise<T & { error?: string }> {
   try {

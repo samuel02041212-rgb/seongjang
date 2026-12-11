@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { createGame, deleteGame, isAdmin, listGames } from "@/lib/angels/store";
+import { createGame, deleteGame, isAdmin, listGames } from "@/app/(rec)/_lib/angels/store";
 
 export const dynamic = "force-dynamic";
 

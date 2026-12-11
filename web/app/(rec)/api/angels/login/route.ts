@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { ADMIN_COOKIE, adminToken, checkPassword } from "@/lib/angels/store";
+import { ADMIN_COOKIE, adminToken, checkPassword } from "@/app/(rec)/_lib/angels/store";
 
 export async function POST(req: Request) {
   const { password } = (await req.json().catch(() => ({}))) as { password?: string };

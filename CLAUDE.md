@@ -35,6 +35,7 @@ $env:Path = "D:\프로그램\node;D:\프로그램\Git\cmd;" + $env:Path
 - 로그인: 카카오(서버가 OAuth 처리 후 앱 딥링크로 token 전달), Apple(앱의 identityToken 검증), 이메일+인증번호
 - 성경 구절은 `lib/bible.ts`(`parseRef`, 저장 형태 `롬8:28-30`). 본문은 개역한글 `public/bible/krv.json`
 - 기본 공동체 성장의 id는 `seongjang` (마이그레이션에서 생성)
+- 레크레이션(엔젤스·천국 거래소)은 전부 `web/app/(rec)/` 안에 있음 (화면, `api/`, 로직 `_lib/`). 주소는 `/angels`, `/exchange` 그대로. 관리자 비밀번호 `ANGELS_ADMIN_PASSWORD`
 - 색: 포인트 `#ffcd38`. `globals.css` 토큰(`bg-accent`, `text-accent-foreground`, `bg-accent-soft`, `text-ink`, `text-muted`, `border-line`)만 사용
 
 ## mobile

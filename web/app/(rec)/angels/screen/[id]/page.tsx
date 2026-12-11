@@ -2,7 +2,7 @@
 
 import { use } from "react";
 
-import type { ScreenView } from "@/lib/angels/game";
+import type { ScreenView } from "@/app/(rec)/_lib/angels/game";
 
 import { Countdown, MiniResult, OfflineBar, Qr, TestBadge, useOrigin, usePoll } from "../../shared";
 

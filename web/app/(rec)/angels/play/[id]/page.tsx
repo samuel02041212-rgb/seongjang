@@ -2,7 +2,7 @@
 
 import { use, useState, useSyncExternalStore } from "react";
 
-import type { PlayerView } from "@/lib/angels/game";
+import type { PlayerView } from "@/app/(rec)/_lib/angels/game";
 
 import { OfflineBar, PlayerScreen, TestBadge, post, usePoll } from "../../shared";
 
