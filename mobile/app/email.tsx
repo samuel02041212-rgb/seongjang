@@ -16,6 +16,7 @@ export default function Email() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
+  const [auto, setAuto] = useState(false);
   const [password, setPassword] = useState('');
 
   async function send() {
@@ -25,10 +26,8 @@ export default function Email() {
         purpose: reset ? 'reset' : 'signup',
       });
       setSent(true);
-      if (res.devCode) {
-        setCode(res.devCode);
-        Alert.alert('개발용 인증번호', `메일 발송이 아직 설정되지 않아 인증번호를 바로 채웠어요: ${res.devCode}`);
-      }
+      setAuto(!!res.devCode);
+      if (res.devCode) setCode(res.devCode);
     } catch (e) {
       Alert.alert('인증번호', errorText(e));
     }
@@ -65,10 +64,14 @@ export default function Email() {
         editable={!sent}
       />
       {!sent ? (
-        <Button title="인증번호 받기" onPress={send} disabled={!email.includes('@')} />
+        <Button title="다음" onPress={send} disabled={!email.includes('@')} />
       ) : (
         <>
-          <Field label="인증번호 6자리" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
+          {auto ? (
+            <T muted>지금은 메일 인증 없이 가입할 수 있어요. 비밀번호만 정해 주세요.</T>
+          ) : (
+            <Field label="인증번호 6자리" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
+          )}
           <Field
             label={reset ? '새 비밀번호 (8자 이상)' : '비밀번호 (8자 이상)'}
             value={password}
@@ -80,7 +83,7 @@ export default function Email() {
             onPress={submit}
             disabled={code.length !== 6 || password.length < 8}
           />
-          <Button title="인증번호 다시 받기" kind="text" onPress={send} />
+          {!auto ? <Button title="인증번호 다시 받기" kind="text" onPress={send} /> : null}
         </>
       )}
     </ScrollView>

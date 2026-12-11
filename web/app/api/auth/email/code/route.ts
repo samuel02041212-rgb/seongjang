@@ -20,5 +20,5 @@ export const POST = handler(async (req) => {
   if (input.purpose === "signup" && used) fail(409, "이미 가입된 이메일입니다.");
   if (input.purpose === "reset" && !used) fail(404, "가입되지 않은 이메일입니다.");
   const code = await issueEmailCode(email);
-  return sendCodeMail(email, code);
+  return sendCodeMail(email, code, input.purpose);
 });

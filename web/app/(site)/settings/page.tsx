@@ -67,7 +67,7 @@ export default function Settings() {
     try {
       const res = await api<{ devCode?: string }>("/api/auth/email/code", "POST", { email, purpose: "signup" });
       if (res.devCode) setCode(res.devCode);
-      alert(res.devCode ? `개발용 인증번호: ${res.devCode}` : "메일로 인증번호를 보냈어요.");
+      alert(res.devCode ? "지금은 메일 인증 없이 연결돼요. 비밀번호만 정해 주세요." : "메일로 인증번호를 보냈어요.");
     } catch (e) {
       alert(errorText(e));
     }

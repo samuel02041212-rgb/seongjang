@@ -165,6 +165,8 @@
 - [ ] 아이콘 1024px, 스플래시, 스크린샷, 스토어 설명
 - [ ] 계정: Apple Developer($99/년), Google Play Console($25 1회)
 - [ ] 카카오 콘솔: Android 패키지명·키 해시, iOS 번들 ID(`com.percent.seongjang`), 리다이렉트 스킴(`seongjang://`)
+- [ ] **이메일 인증 켜기 (임시로 꺼 둠, 2026-12-11)**: 지금은 운영에 `RESEND_API_KEY`가 없어서 이메일 가입이 인증 없이 되고, 비밀번호 찾기는 막혀 있다. Resend 가입 → `sdagrowth.com` 도메인 인증(가비아 DNS) → Vercel에 `RESEND_API_KEY`, `MAIL_FROM` 넣고 Redeploy하면 코드 수정 없이 인증이 켜진다(`web/lib/mail.ts`의 TODO 참고).
+- [ ] 사진 저장소: Vercel → Storage → Blob 만들어 프로젝트에 연결 (`BLOB_READ_WRITE_TOKEN`). 없으면 운영에서 사진 업로드 불가
 
 ---
 
