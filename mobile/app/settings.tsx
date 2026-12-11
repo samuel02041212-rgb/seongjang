@@ -9,7 +9,6 @@ import { Avatar, Button, Field, Row, Section, T } from '@/components/ui';
 import { api, errorText, type Author, type NotificationType } from '@/lib/api';
 import { useColors } from '@/lib/colors';
 import { CONTACT_EMAIL, WEB_URL } from '@/lib/config';
-import { openKakao } from '@/lib/kakao';
 import { bumpFeed } from '@/lib/use-feed';
 
 const NOTIFY: [NotificationType, string][] = [
@@ -61,19 +60,6 @@ export default function Settings() {
   }
 
   const has = (p: keyof typeof PROVIDER) => me.loginMethods.some((m) => m.provider === p);
-
-  async function linkKakao() {
-    try {
-      const { ticket } = await api<{ ticket: string }>('/api/me/login-methods', 'POST', { provider: 'KAKAO' });
-      const res = await openKakao(ticket);
-      if (res?.linked) {
-        await refresh();
-        Alert.alert('로그인 연결', '카카오가 연결되었습니다.');
-      }
-    } catch (e) {
-      Alert.alert('로그인 연결', errorText(e));
-    }
-  }
 
   async function linkApple() {
     try {
@@ -240,7 +226,6 @@ export default function Settings() {
           onPress={me.loginMethods.length > 1 ? () => unlink(m.provider) : undefined}
         />
       ))}
-      {!has('KAKAO') ? <Row title="+ 카카오 연결" onPress={linkKakao} /> : null}
       {!has('APPLE') && Platform.OS === 'ios' ? <Row title="+ Apple 연결" onPress={linkApple} /> : null}
       {!has('EMAIL') ? <Row title="+ 이메일 연결" onPress={() => setEmailForm(!emailForm)} /> : null}
       {emailForm ? (

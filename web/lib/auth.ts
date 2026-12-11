@@ -1,7 +1,6 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
-import { jwtVerify, SignJWT } from "jose";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -140,33 +139,6 @@ export async function linkLoginMethod(
   if (used?.userId === userId) fail(409, "이미 연결된 로그인 방법입니다.");
   if (used) fail(409, "다른 계정에서 사용 중인 로그인입니다.");
   await prisma.loginMethod.create({ data: { userId, provider, providerId, passwordHash } });
-}
-
-/** 로그인 후 돌아갈 곳: 앱 딥링크 또는 같은 사이트 경로만 허용 */
-export function safeRedirect(url: string | null) {
-  if (url && /^(seongjang|exp|exps):\/\//.test(url)) return url;
-  if (url?.startsWith("/") && !url.startsWith("//")) return url;
-  return "/";
-}
-
-/** 로그인 결과를 돌아갈 곳 주소에 붙인다. */
-export function withParams(redirect: string, params: Record<string, string>) {
-  return redirect + (redirect.includes("?") ? "&" : "?") + new URLSearchParams(params);
-}
-
-// ── 짧은 서명 토큰 (카카오 state, 연결용 티켓) ─────────────
-const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET ?? fail(500, "AUTH_SECRET이 없습니다."));
-
-export async function signTicket(data: Record<string, string>, minutes = 10) {
-  return new SignJWT(data)
-    .setProtectedHeader({ alg: "HS256" })
-    .setExpirationTime(`${minutes}m`)
-    .sign(secret());
-}
-
-export async function readTicket(token: string) {
-  const { payload } = await jwtVerify(token, secret()).catch(() => fail(400, "요청이 만료되었습니다. 다시 시도해 주세요."));
-  return payload as Record<string, string>;
 }
 
 // ── 이메일 인증번호 ────────────────────────────────────────

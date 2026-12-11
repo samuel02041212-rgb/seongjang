@@ -1,14 +1,13 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSession } from '@/components/session';
 import { Button, Field, T } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { useColors } from '@/lib/colors';
-import { openKakao } from '@/lib/kakao';
 
 export default function Login() {
   const c = useColors();
@@ -21,15 +20,6 @@ export default function Login() {
   useEffect(() => {
     if (Platform.OS === 'ios') void AppleAuthentication.isAvailableAsync().then(setApple);
   }, []);
-
-  async function kakao() {
-    try {
-      const params = await openKakao();
-      if (params?.token) await signIn(String(params.token));
-    } catch (e) {
-      Alert.alert('카카오 로그인', errorText(e));
-    }
-  }
 
   async function appleLogin() {
     try {
@@ -68,12 +58,6 @@ export default function Login() {
             <T muted>말씀을 묵상하고 공동체와 나누는 곳</T>
           </View>
 
-          <Pressable
-            onPress={kakao}
-            style={{ backgroundColor: '#FEE500', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
-          >
-            <Text style={{ color: '#191919', fontSize: 16, fontWeight: '600' }}>카카오로 시작하기</Text>
-          </Pressable>
           {apple ? (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -88,9 +72,11 @@ export default function Login() {
             />
           ) : null}
 
-          <T muted style={{ textAlign: 'center', marginVertical: 12 }}>
-            또는 이메일로
-          </T>
+          {apple ? (
+            <T muted style={{ textAlign: 'center', marginVertical: 12 }}>
+              또는 이메일로
+            </T>
+          ) : null}
           <Field
             placeholder="이메일"
             value={email}

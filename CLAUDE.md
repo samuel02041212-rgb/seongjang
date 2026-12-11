@@ -32,7 +32,7 @@ $env:Path = "D:\프로그램\node;D:\프로그램\Git\cmd;" + $env:Path
   `$env:DATABASE_URL="postgresql://x:x@127.0.0.1:1/x"; npx next build`
 - API 라우트는 `handler()`(`lib/api.ts`)로 감싸고, 에러는 `fail(status, "한국어 문구")`
 - 인증: 자체 세션(`Session` 테이블, 토큰은 해시로 저장). `requireUser(req)`(`lib/auth.ts`)가 쿠키와 Bearer를 둘 다 처리하고 프로필·정지 여부도 확인
-- 로그인: 카카오(서버가 OAuth 처리 후 앱 딥링크로 token 전달), Apple(앱의 identityToken 검증), 이메일+인증번호
+- 로그인: Apple(앱의 identityToken 검증), 이메일+인증번호. 카카오는 보류(커밋 "Remove Kakao login for now"를 되돌리면 복구)
 - 성경 구절은 `lib/bible.ts`(`parseRef`, 저장 형태 `롬8:28-30`). 본문은 개역한글 `public/bible/krv.json`
 - 기본 공동체 성장의 id는 `seongjang` (마이그레이션에서 생성)
 - 레크레이션(엔젤스·천국 거래소)은 전부 `web/app/(rec)/` 안에 있음 (화면, `api/`, 로직 `_lib/`). 주소는 `/angels`, `/exchange` 그대로. 관리자 비밀번호 `ANGELS_ADMIN_PASSWORD`
