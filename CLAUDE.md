@@ -4,7 +4,7 @@
 
 **기획서: `PLAN.md` — 모든 개발은 이 문서 기준.** (앱 메인)
 
-- `web/` — Next.js 16 App Router + React 19 + Prisma 7. 모든 API(`app/api`) + 웹 화면(3단계에서 새로 만듦, 지금은 안내 페이지만)
+- `web/` — Next.js 16 App Router + React 19 + Prisma 7. 모든 API(`app/api`) + 웹 화면(`app/(auth)` 로그인·가입, `app/(site)` 로그인한 화면). 웹 화면은 클라이언트 컴포넌트가 같은 API를 쿠키로 호출(`lib/client.ts`의 `api()`, `components/session.tsx`)
 - `mobile/` — Expo 57 앱. `web` API를 `Authorization: Bearer <세션 토큰>`으로 호출
 - `docker-compose.yml` — 로컬 Postgres
 

@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { useSession } from "@/components/session";
+import { Button, Field } from "@/components/ui";
+import { api, errorText } from "@/lib/client";
+
+/** 이메일 가입 / 비밀번호 재설정: 인증번호 → 비밀번호 */
+export function EmailFlow({ reset }: { reset?: boolean }) {
+  const router = useRouter();
+  const { refresh } = useSession();
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function send() {
+    setError("");
+    try {
+      const res = await api<{ devCode?: string }>("/api/auth/email/code", "POST", {
+        email,
+        purpose: reset ? "reset" : "signup",
+      });
+      setSent(true);
+      if (res.devCode) setCode(res.devCode);
+      setMessage(res.devCode ? `개발용 인증번호를 채웠어요: ${res.devCode}` : "메일로 인증번호를 보냈어요.");
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    try {
+      await api(reset ? "/api/auth/email/reset" : "/api/auth/email/signup", "POST", { email, code, password });
+      await refresh();
+      router.replace("/");
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <h1 className="text-lg font-bold">{reset ? "비밀번호 재설정" : "이메일로 가입"}</h1>
+      <Field label="이메일" type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={sent} />
+      {!sent ? (
+        <Button onClick={send} disabled={!email.includes("@")}>
+          인증번호 받기
+        </Button>
+      ) : (
+        <>
+          {message ? <p className="text-sm text-muted">{message}</p> : null}
+          <Field label="인증번호 6자리" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
+          <Field
+            label={reset ? "새 비밀번호 (8자 이상)" : "비밀번호 (8자 이상)"}
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" disabled={code.length !== 6 || password.length < 8}>
+            {reset ? "비밀번호 바꾸기" : "가입하기"}
+          </Button>
+          <Button kind="text" onClick={send}>
+            인증번호 다시 받기
+          </Button>
+        </>
+      )}
+      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      <Link href="/login" className="text-center text-sm text-muted hover:text-ink">
+        로그인으로 돌아가기
+      </Link>
+    </form>
+  );
+}

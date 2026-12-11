@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { PassageChip } from "@/components/passage";
+import { Avatar, Menu } from "@/components/ui";
+import { api, errorText, timeAgo, type Post } from "@/lib/client";
+
+type Reactions = Pick<Post, "likeCount" | "prayCount" | "liked" | "prayed" | "bookmarked">;
+
+function Photos({ images }: { images: Post["images"] }) {
+  const [index, setIndex] = useState(0);
+  const first = images[0];
+  // 세로 4:5 ~ 가로 1.91:1 사이로 맞춘다.
+  const ratio = Math.min(Math.max(first.width / first.height, 0.8), 1.91);
+  const go = (e: React.MouseEvent, d: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIndex((i) => (i + d + images.length) % images.length);
+  };
+  return (
+    <div className="relative overflow-hidden bg-black/5" style={{ aspectRatio: ratio }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={images[index].url} alt="" className="size-full object-cover" />
+      {images.length > 1 ? (
+        <>
+          <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2 py-0.5 text-xs text-white">
+            {index + 1}/{images.length}
+          </span>
+          <button type="button" aria-label="이전 사진" onClick={(e) => go(e, -1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-2.5 py-1 text-white hover:bg-black/60">
+            ‹
+          </button>
+          <button type="button" aria-label="다음 사진" onClick={(e) => go(e, 1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-2.5 py-1 text-white hover:bg-black/60">
+            ›
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function ReactionButton({ icon, label, count, active, onClick }: { icon: string; label: string; count?: number; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClick();
+      }}
+      className={`flex items-center gap-1.5 rounded-lg px-2 py-1 hover:bg-accent-soft ${active ? "" : "opacity-55"}`}
+    >
+      <span className="text-lg">{icon}</span>
+      {count !== undefined ? <span className={`text-sm ${active ? "font-bold" : ""}`}>{count}</span> : null}
+    </button>
+  );
+}
+
+type MenuItem = { label: string; onClick: () => void; danger?: boolean };
+
+/** 묵상 카드. full이면 글 상세(글 전체, 누르기 없음) */
+export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean; menu?: MenuItem[] }) {
+  const router = useRouter();
+  const [r, setR] = useState<Reactions>(post);
+
+  async function toggle(type: "like" | "pray" | "bookmark") {
+    const on = type === "like" ? !r.liked : type === "pray" ? !r.prayed : !r.bookmarked;
+    const prev = r;
+    setR({
+      ...r,
+      ...(type === "like" ? { liked: on, likeCount: r.likeCount + (on ? 1 : -1) } : {}),
+      ...(type === "pray" ? { prayed: on, prayCount: r.prayCount + (on ? 1 : -1) } : {}),
+      ...(type === "bookmark" ? { bookmarked: on } : {}),
+    });
+    try {
+      setR(await api<Reactions>(`/api/posts/${post.id}/reactions/${type}`, on ? "PUT" : "DELETE"));
+    } catch (e) {
+      setR(prev);
+      alert(errorText(e));
+    }
+  }
+
+  const href = `/posts/${post.id}`;
+  const meta = [post.author.church, timeAgo(post.createdAt), post.edited ? "수정됨" : null, post.visibility === "PRIVATE" ? "🔒 나만 보기" : null]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <article className={full ? "" : "overflow-hidden rounded-2xl border border-line bg-surface"}>
+      <header className="flex items-center gap-3 px-4 py-3">
+        <Link href={`/users/${post.author.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+          <Avatar user={post.author} />
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{post.author.nickname}</span>
+            <span className="block truncate text-xs text-muted">{meta}</span>
+          </span>
+        </Link>
+        <Menu items={menu} />
+      </header>
+
+      <div
+        onClick={full ? undefined : () => router.push(href)}
+        className={full ? "" : "cursor-pointer"}
+        role={full ? undefined : "link"}
+      >
+        {post.images.length ? <Photos images={post.images} /> : null}
+        <div className="flex flex-col items-start gap-2 px-4 pt-3">
+          {post.passageRef && post.passageLabel ? <PassageChip refKey={post.passageRef} label={post.passageLabel} /> : null}
+          {post.body ? (
+            <p
+              className={`feed-post-book w-full ${full ? "text-[16px]" : post.images.length ? "line-clamp-3" : "line-clamp-[10]"}`}
+            >
+              {post.body}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <footer className="flex items-center gap-2 px-2 py-2">
+        <ReactionButton icon="❤️" label="좋아요" count={r.likeCount} active={r.liked} onClick={() => void toggle("like")} />
+        <ReactionButton icon="🙏" label="기도" count={r.prayCount} active={r.prayed} onClick={() => void toggle("pray")} />
+        {!full ? <ReactionButton icon="💬" label="댓글" count={post.commentCount} active={false} onClick={() => router.push(href)} /> : null}
+        <span className="flex-1" />
+        <ReactionButton icon="🔖" label="북마크" active={r.bookmarked} onClick={() => void toggle("bookmark")} />
+      </footer>
+    </article>
+  );
+}
