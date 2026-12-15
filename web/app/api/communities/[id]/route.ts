@@ -19,10 +19,13 @@ export const GET = handler(async (req, { id }) => {
   const c = await findCommunity(id);
   await requireMember(user, id);
   const manager = canManage(user, c);
+  // ?date=YYYY-MM-DD 이면 그날 본문 (기본은 오늘)
+  const date = new URL(req.url).searchParams.get("date");
+  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayKst();
   const [memberCount, passage, notice, pendingCount] = await Promise.all([
     prisma.membership.count({ where: { communityId: id } }),
     prisma.dailyPassage.findUnique({
-      where: { communityId_date: { communityId: id, date: dateOnly(todayKst()) } },
+      where: { communityId_date: { communityId: id, date: dateOnly(day) } },
     }),
     prisma.notice.findFirst({ where: { communityId: id }, orderBy: { createdAt: "desc" } }),
     manager ? prisma.joinRequest.count({ where: { communityId: id, status: "PENDING" } }) : 0,

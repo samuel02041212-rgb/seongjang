@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
+import { PhotoViewer } from '@/components/photo-viewer';
 import { Avatar, T } from '@/components/ui';
 import { api, errorText, type Post } from '@/lib/api';
 import { useColors } from '@/lib/colors';
@@ -17,35 +18,33 @@ function Photos({ images, width }: { images: Post['images']; width: number }) {
   // 세로 4:5 ~ 가로 1.91:1 사이로 맞춘다.
   const ratio = Math.min(Math.max(first.width / first.height, 0.8), 1.91);
   const height = width / ratio;
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <View>
       <ScrollView
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+        onScroll={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+        scrollEventThrottle={32}
       >
-        {images.map((img) => (
-          <Image key={img.url} source={{ uri: img.url }} style={{ width, height, backgroundColor: c.card }} />
+        {images.map((img, i) => (
+          <Pressable key={img.url} onPress={() => setOpen(i)}>
+            <Image source={{ uri: img.url }} style={{ width, height, backgroundColor: c.card }} />
+          </Pressable>
         ))}
       </ScrollView>
       {images.length > 1 ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: 10,
-            right: 10,
-            backgroundColor: 'rgba(0,0,0,0.55)',
-            borderRadius: 10,
-            paddingHorizontal: 8,
-            paddingVertical: 2,
-          }}
-        >
-          <Text style={{ color: '#fff', fontSize: 12 }}>
-            {index + 1}/{images.length}
-          </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5, paddingTop: 8 }}>
+          {images.map((img, i) => (
+            <View
+              key={img.url}
+              style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === index ? c.text : c.line }}
+            />
+          ))}
         </View>
       ) : null}
+      <PhotoViewer images={images} start={open} onClose={() => setOpen(null)} />
     </View>
   );
 }

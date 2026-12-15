@@ -9,7 +9,22 @@ import { useMe, useSession } from '@/components/session';
 import { Empty, Loading, T } from '@/components/ui';
 import { api, type Community } from '@/lib/api';
 import { useColors } from '@/lib/colors';
+import { todayKst } from '@/lib/format';
 import { useFeed } from '@/lib/use-feed';
+
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** `YYYY-MM-DD`를 n일 옮긴다. */
+function shiftDay(day: string, n: number) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function dayLabel(day: string) {
+  const d = new Date(`${day}T00:00:00Z`);
+  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WEEK[d.getUTCDay()]})`;
+}
 
 export default function Home() {
   const c = useColors();
@@ -17,12 +32,24 @@ export default function Home() {
   const { communityId, setCommunityId, refresh } = useSession();
   const [info, setInfo] = useState<Community | null>(null);
   const [picker, setPicker] = useState(false);
-  const feed = useFeed(communityId ? `/api/communities/${communityId}/posts` : null);
+  // null이면 최신순, 날짜면 그날 글만
+  const [date, setDate] = useState<string | null>(null);
+  const today = todayKst();
+  const q = date ? `?date=${date}` : '';
+  const feed = useFeed(communityId ? `/api/communities/${communityId}/posts${q}` : null);
   const current = me.communities.find((x) => x.id === communityId);
 
   const loadInfo = useCallback(async () => {
-    if (communityId) setInfo(await api<Community>(`/api/communities/${communityId}`).catch(() => null));
-  }, [communityId]);
+    if (communityId) setInfo(await api<Community>(`/api/communities/${communityId}${q}`).catch(() => null));
+  }, [communityId, q]);
+
+  const tab = (label: string, active: boolean, onPress: () => void) => (
+    <Pressable onPress={onPress} hitSlop={6}>
+      <T size={13} bold={active} muted={!active}>
+        {label}
+      </T>
+    </Pressable>
+  );
 
   useEffect(() => {
     void loadInfo();
@@ -42,7 +69,9 @@ export default function Home() {
           onPress={() => router.push(`/passage?ref=${encodeURIComponent(info.todayPassage!.ref)}`)}
           style={{ margin: 12, marginBottom: 4, padding: 14, backgroundColor: c.accent }}
         >
-          <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>오늘의 본문</Text>
+          <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>
+            {date && date !== today ? `${dayLabel(date)} 본문` : '오늘의 본문'}
+          </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <MaterialCommunityIcons name="book-open-variant" size={18} color={c.onAccent} />
             <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>{info.todayPassage.label}</Text>
@@ -73,7 +102,40 @@ export default function Home() {
           </T>
         </Pressable>
       ) : null}
-      <View style={{ height: 8 }} />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          marginHorizontal: 16,
+          marginTop: 14,
+          marginBottom: 6,
+          minHeight: 24,
+        }}
+      >
+        {tab('최신순', !date, () => setDate(null))}
+        {tab('날짜별', !!date, () => setDate(date ?? today))}
+        {date ? (
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
+            <Pressable onPress={() => setDate(shiftDay(date, -1))} hitSlop={10} accessibilityLabel="이전 날">
+              <MaterialCommunityIcons name="chevron-left" size={22} color={c.text} />
+            </Pressable>
+            <Pressable onPress={() => setDate(today)} hitSlop={6}>
+              <T size={13} bold>
+                {date === today ? '오늘' : dayLabel(date)}
+              </T>
+            </Pressable>
+            <Pressable
+              onPress={() => setDate(shiftDay(date, 1))}
+              disabled={date >= today}
+              hitSlop={10}
+              accessibilityLabel="다음 날"
+            >
+              <MaterialCommunityIcons name="chevron-right" size={22} color={date >= today ? c.line : c.text} />
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 
@@ -125,7 +187,13 @@ export default function Home() {
         renderItem={({ item }) => <PostCard post={item} />}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          feed.loading ? <Loading /> : <Empty text={feed.error ?? '아직 올라온 묵상이 없어요. 첫 묵상을 나눠 보세요!'} />
+          feed.loading ? (
+            <Loading />
+          ) : (
+            <Empty
+              text={feed.error ?? (date ? '이 날 올라온 묵상이 없어요.' : '아직 올라온 묵상이 없어요. 첫 묵상을 나눠 보세요!')}
+            />
+          )
         }
         onEndReached={feed.more}
         onEndReachedThreshold={0.5}

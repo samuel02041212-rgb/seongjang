@@ -16,6 +16,17 @@ export async function shrink(img: Picked): Promise<Picked> {
   return { uri: saved.uri, width: saved.width, height: saved.height };
 }
 
+/** 프로필 사진: 앨범에서 정사각형으로 골라 짧은 변 512px로 줄인다. */
+export async function pickAvatar(): Promise<Picked | null> {
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+  if (res.canceled) return null;
+  const a = res.assets[0];
+  const ctx = ImageManipulator.manipulate(a.uri);
+  ctx.resize(a.width <= a.height ? { width: 512, height: null } : { width: null, height: 512 });
+  const saved = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+  return { uri: saved.uri, width: saved.width, height: saved.height };
+}
+
 export async function takePhoto(): Promise<Picked[]> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) {

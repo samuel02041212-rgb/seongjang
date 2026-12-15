@@ -84,6 +84,11 @@ export function labelOf(key: string | null): string | null {
   return ref ? refLabel(ref) : key;
 }
 
+/** 책의 장 수 */
+export function chaptersIn(book: string): number {
+  return Object.keys(bible()[book] ?? {}).length;
+}
+
 export type Verse = { chapter: number; verse: number; text: string };
 
 export function versesOf(ref: BibleRef): Verse[] {

@@ -73,6 +73,7 @@ export type Me = {
   nickname: string | null;
   church: string | null;
   image: string | null;
+  bio: string | null;
   gender: 'M' | 'F' | null;
   birthDate: string | null;
   role: 'USER' | 'STAFF' | 'ADMIN';
@@ -84,7 +85,10 @@ export type Me = {
   unreadCount: number;
 };
 
-export type Author = { id: string; nickname: string | null; image: string | null; church: string | null };
+export type Author = { id: string; nickname: string | null; image: string | null; church: string | null; bio?: string | null };
+
+/** 올해 통독 현황 (장 단위) */
+export type Reading = { year: number; ot: { read: number; total: number }; nt: { read: number; total: number } };
 
 export type Post = {
   id: string;

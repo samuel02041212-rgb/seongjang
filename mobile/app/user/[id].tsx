@@ -66,6 +66,7 @@ export default function UserProfile() {
                 {user.nickname}
               </T>
               <T muted>{user.church}</T>
+              {user.bio ? <T style={{ textAlign: 'center', marginTop: 4 }}>{user.bio}</T> : null}
             </View>
           ) : undefined
         }

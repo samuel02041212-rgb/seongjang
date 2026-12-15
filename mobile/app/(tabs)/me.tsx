@@ -6,11 +6,31 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useMe } from '@/components/session';
 import { Avatar, T } from '@/components/ui';
-import { api, type Post } from '@/lib/api';
+import { api, type Post, type Reading } from '@/lib/api';
 import { useColors } from '@/lib/colors';
 import { kstDay, todayKst } from '@/lib/format';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+function Bar({ label, read, total }: { label: string; read: number; total: number }) {
+  const c = useColors();
+  const exact = total ? (read / total) * 100 : 0;
+  // 한 장이라도 읽었으면 막대가 조금은 보이게
+  const pct = read ? Math.max(1, Math.round(exact)) : 0;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <T size={13} muted style={{ width: 28 }}>
+        {label}
+      </T>
+      <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: 6, backgroundColor: c.accent }} />
+      </View>
+      <T size={13} muted style={{ width: 36, textAlign: 'right' }}>
+        {pct}%
+      </T>
+    </View>
+  );
+}
 
 function shift(month: string, by: number) {
   const [y, m] = month.split('-').map(Number);
@@ -25,6 +45,15 @@ export default function MeTab() {
   const today = todayKst();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [days, setDays] = useState<Record<string, number>>({});
+  const [reading, setReading] = useState<Reading | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      api<Reading>('/api/me/reading')
+        .then(setReading)
+        .catch(() => {});
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -56,11 +85,34 @@ export default function MeTab() {
               {me.nickname}
             </T>
             <T muted>{me.church}</T>
+            {me.bio ? (
+              <T size={13} style={{ marginTop: 2 }}>
+                {me.bio}
+              </T>
+            ) : null}
           </View>
           <Pressable onPress={() => router.push('/settings')} hitSlop={10}>
             <MaterialCommunityIcons name="cog-outline" size={26} color={c.text} />
           </Pressable>
         </View>
+
+        {reading ? (
+          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 16, gap: 10, borderRadius: 16, backgroundColor: c.card }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <T bold size={16}>
+                {reading.year} 통독
+              </T>
+              <T size={13} muted>
+                {(reading.ot.read + reading.nt.read).toLocaleString()} / {(reading.ot.total + reading.nt.total).toLocaleString()}장
+              </T>
+            </View>
+            <Bar label="구약" {...reading.ot} />
+            <Bar label="신약" {...reading.nt} />
+            <T size={12} muted>
+              묵상한 본문의 장이 채워져요. 1월 1일에 새로 시작해요.
+            </T>
+          </View>
+        ) : null}
 
         <View style={{ marginHorizontal: 16, padding: 16, borderRadius: 16, backgroundColor: c.card }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>

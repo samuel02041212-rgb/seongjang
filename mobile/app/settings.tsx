@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -6,9 +7,10 @@ import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'reac
 
 import { useMe, useSession } from '@/components/session';
 import { Avatar, Button, Field, Row, Section, T } from '@/components/ui';
-import { api, errorText, type Author, type NotificationType } from '@/lib/api';
+import { api, errorText, uploadImage, type Author, type NotificationType } from '@/lib/api';
 import { setThemeMode, useColors, useThemeMode } from '@/lib/colors';
 import { CONTACT_EMAIL, WEB_URL } from '@/lib/config';
+import { pickAvatar } from '@/lib/images';
 import { bumpFeed } from '@/lib/use-feed';
 
 const NOTIFY: [NotificationType, string][] = [
@@ -29,6 +31,8 @@ export default function Settings() {
   const { refresh, signOut } = useSession();
   const [nickname, setNickname] = useState(me.nickname ?? '');
   const [church, setChurch] = useState(me.church ?? '');
+  const [bio, setBio] = useState(me.bio ?? '');
+  const [uploading, setUploading] = useState(false);
   const [gender, setGender] = useState(me.gender);
   const [birthDate, setBirthDate] = useState(me.birthDate ?? '');
   const [blocked, setBlocked] = useState<Author[]>([]);
@@ -51,6 +55,19 @@ export default function Settings() {
       if (done) Alert.alert('설정', done);
     } catch (e) {
       Alert.alert('설정', errorText(e));
+    }
+  }
+
+  async function changePhoto() {
+    const picked = await pickAvatar();
+    if (!picked) return;
+    setUploading(true);
+    try {
+      await patch({ image: await uploadImage(picked.uri) });
+    } catch (e) {
+      Alert.alert('프로필 사진', errorText(e));
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -163,8 +180,38 @@ export default function Settings() {
     <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={{ paddingBottom: 60 }}>
       <Section title="프로필" />
       <View style={{ paddingHorizontal: 20, gap: 12 }}>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <Pressable onPress={changePhoto} disabled={uploading} style={{ opacity: uploading ? 0.5 : 1 }}>
+            <Avatar user={me} size={84} />
+            <View
+              style={{
+                position: 'absolute',
+                right: 0,
+                bottom: 0,
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: c.text,
+                borderWidth: 2,
+                borderColor: c.background,
+              }}
+            >
+              <MaterialCommunityIcons name="camera" size={14} color={c.background} />
+            </View>
+          </Pressable>
+          {me.image ? (
+            <Pressable onPress={() => patch({ image: null })} hitSlop={8}>
+              <T muted size={13}>
+                사진 삭제
+              </T>
+            </Pressable>
+          ) : null}
+        </View>
         <Field label="닉네임" value={nickname} onChangeText={setNickname} maxLength={20} />
         <Field label="출석 교회" value={church} onChangeText={setChurch} maxLength={40} />
+        <Field label="한 줄 소개 (선택)" value={bio} onChangeText={setBio} maxLength={60} placeholder="예) 매일 말씀 한 장" />
         <T muted size={13} bold>
           성별 (선택)
         </T>
@@ -183,7 +230,7 @@ export default function Settings() {
         />
         <Button
           title="프로필 저장"
-          onPress={() => patch({ nickname, church, gender, birthDate: birthDate.trim() || null }, '저장했어요.')}
+          onPress={() => patch({ nickname, church, bio, gender, birthDate: birthDate.trim() || null }, '저장했어요.')}
         />
       </View>
 
