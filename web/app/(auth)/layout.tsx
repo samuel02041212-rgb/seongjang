@@ -1,27 +1,22 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Suspense } from "react";
 
+import { AuthStage } from "@/components/auth-stage";
 import { Scrollbar } from "@/components/scrollbar";
 import { SessionProvider } from "@/components/session";
 
-/** 로그인·가입·프로필 입력: 숲 배경 위 카드 하나 (예전 로그인 화면) */
+/** 첫 화면(랜딩) + 로그인·가입·프로필 입력: 하늘 배경 위에 로고와 상자 */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
-      <main className="square relative flex min-h-dvh items-start justify-center overflow-hidden px-4 pb-12 pt-[min(7rem,14vh)]">
+      <main className="square relative min-h-dvh overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
-          <Image src="/login_background_img.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
-          <div className="absolute inset-0 bg-black/20" aria-hidden />
+          <Image src="/landing-bg.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
+          <div className="absolute inset-0 bg-black/15" aria-hidden />
         </div>
-        <div className="relative flex w-full max-w-sm flex-col gap-5 border border-line/80 bg-surface/85 p-6 shadow-lg shadow-ink/5 backdrop-blur-sm">
-          <Link href="/" className="flex flex-col items-center gap-3">
-            <span className="flex size-14 items-center justify-center overflow-hidden rounded-2xl border border-line/60 bg-surface">
-              <Image src="/logo.png" alt="" width={56} height={56} priority className="size-full object-contain p-1.5" />
-            </span>
-            <span className="font-display text-2xl text-ink">성경나눔장소</span>
-          </Link>
-          {children}
-        </div>
+        <Suspense>
+          <AuthStage>{children}</AuthStage>
+        </Suspense>
       </main>
       <Scrollbar />
     </SessionProvider>

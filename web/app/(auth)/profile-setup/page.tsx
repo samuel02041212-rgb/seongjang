@@ -36,7 +36,10 @@ export default function ProfileSetup() {
   if (!me) return null;
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
-      <p className="text-muted">성장에서 사용할 이름과 출석 교회를 알려 주세요.</p>
+      <div className="mb-2">
+        <h1 className="text-3xl font-bold text-ink">프로필</h1>
+        <p className="mt-3 text-sm text-muted">성장에서 사용할 이름과 출석 교회를 알려 주세요.</p>
+      </div>
       <Field label="닉네임" maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} />
       <Field label="출석 교회" maxLength={40} placeholder="예) 사랑교회" value={church} onChange={(e) => setChurch(e.target.value)} />
       <label className="flex cursor-pointer gap-3">

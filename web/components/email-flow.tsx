@@ -50,7 +50,7 @@ export function EmailFlow({ reset }: { reset?: boolean }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <h1 className="text-lg font-bold">{reset ? "비밀번호 재설정" : "이메일로 가입"}</h1>
+      <h1 className="mb-2 text-3xl font-bold text-ink">{reset ? "비밀번호 재설정" : "계정 만들기"}</h1>
       <Field label="이메일" type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={sent} />
       {!sent ? (
         <Button onClick={send} disabled={!email.includes("@")}>
