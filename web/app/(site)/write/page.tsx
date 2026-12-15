@@ -126,7 +126,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
 
       {/* 오른쪽: 글쓰기 */}
       <section className="flex flex-col gap-5">
-        <h1 className="text-xl font-bold">{edit ? "묵상 수정" : "묵상 쓰기"}</h1>
+        <h1 className="font-display text-xl">{edit ? "묵상 수정" : "묵상 쓰기"}</h1>
 
         <div
           onDragOver={(e) => {

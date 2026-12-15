@@ -89,16 +89,18 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
     .filter(Boolean)
     .join(" · ");
 
-  return (
-    <article className={full ? "" : "overflow-hidden rounded-2xl border border-line bg-surface"}>
-      <header className="flex items-center gap-3 px-4 py-3">
-        <Link href={`/users/${post.author.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-          <Avatar user={post.author} />
-          <span className="min-w-0">
-            <span className="block truncate font-semibold">{post.author.nickname}</span>
-            <span className="block truncate text-xs text-muted">{meta}</span>
-          </span>
-        </Link>
+  const card = (
+    <article className={full ? "" : "overflow-hidden rounded-md bg-surface"}>
+      <header className="flex items-start gap-3 px-[22px] pt-[22px] sm:px-[26px]">
+        <div className="min-w-0 flex-1">
+          {post.passageLabel ? <h2 className="feed-post-book-title font-display text-[20px] leading-snug text-ink">{post.passageLabel}</h2> : null}
+          <Link href={`/users/${post.author.id}`} className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted hover:text-ink">
+            <Avatar user={post.author} size={20} />
+            <span className="truncate">
+              <span className="font-medium text-ink">{post.author.nickname}</span> · {meta}
+            </span>
+          </Link>
+        </div>
         <Menu items={menu} />
       </header>
 
@@ -107,12 +109,16 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
         className={full ? "" : "cursor-pointer"}
         role={full ? undefined : "link"}
       >
-        {post.images.length ? <Photos images={post.images} /> : null}
-        <div className="flex flex-col items-start gap-2 px-4 pt-3">
-          {post.passageRef && post.passageLabel ? <PassageChip refKey={post.passageRef} label={post.passageLabel} /> : null}
+        {post.images.length ? (
+          <div className="mt-4">
+            <Photos images={post.images} />
+          </div>
+        ) : null}
+        <div className="flex flex-col items-start gap-2 px-[22px] pt-4 sm:px-[26px]">
+          {full && post.passageRef && post.passageLabel ? <PassageChip refKey={post.passageRef} label={post.passageLabel} /> : null}
           {post.body ? (
             <p
-              className={`feed-post-book w-full ${full ? "text-[16px]" : post.images.length ? "line-clamp-3" : "line-clamp-[10]"}`}
+              className={`feed-post-book font-emotional w-full text-ink ${full ? "text-[16px]" : post.images.length ? "line-clamp-3" : "line-clamp-[10]"}`}
             >
               {post.body}
             </p>
@@ -120,7 +126,7 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
         </div>
       </div>
 
-      <footer className="flex items-center gap-2 px-2 py-2">
+      <footer className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
         <ReactionButton icon="❤️" label="좋아요" count={r.likeCount} active={r.liked} onClick={() => void toggle("like")} />
         <ReactionButton icon="🙏" label="기도" count={r.prayCount} active={r.prayed} onClick={() => void toggle("pray")} />
         {!full ? <ReactionButton icon="💬" label="댓글" count={post.commentCount} active={false} onClick={() => router.push(href)} /> : null}
@@ -128,5 +134,13 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
         <ReactionButton icon="🔖" label="북마크" active={r.bookmarked} onClick={() => void toggle("bookmark")} />
       </footer>
     </article>
+  );
+
+  if (full) return card;
+  // 예전 카드처럼 노란빛 테두리
+  return (
+    <div className="rounded-lg bg-gradient-to-br from-accent/40 via-line to-accent/20 p-[2px] shadow-[0_1px_3px_rgba(0,0,0,0.06)] transition hover:from-accent/60 hover:to-accent/40 hover:shadow-[0_4px_14px_rgba(0,0,0,0.08)] dark:from-accent/25 dark:to-accent/10">
+      {card}
+    </div>
   );
 }

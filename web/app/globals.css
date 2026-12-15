@@ -37,6 +37,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-line: var(--line);
   --font-sans: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
+  --font-emotional: var(--font-myeongjo), serif;
+  --font-display: var(--font-black-han), sans-serif;
 }
 
 body {

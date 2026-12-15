@@ -1,12 +1,91 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useSession } from "@/components/session";
-import { Avatar, Loading, Menu } from "@/components/ui";
+import { Loading } from "@/components/ui";
+
+const icon = {
+  width: 22,
+  height: 22,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.6,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+const FeedIcon = () => (
+  <svg {...icon}>
+    <path d="M3 11l9-8 9 8" />
+    <path d="M5 10v10h14V10" />
+  </svg>
+);
+const BookHeartIcon = () => (
+  <svg {...icon}>
+    <path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z" />
+    <path d="M9.5 9.2a1.7 1.7 0 0 1 2.4 0l.1.1.1-.1a1.7 1.7 0 1 1 2.4 2.4L12 14l-2.5-2.4a1.7 1.7 0 0 1 0-2.4z" />
+  </svg>
+);
+const UserIcon = () => (
+  <svg {...icon}>
+    <circle cx="12" cy="8" r="3.6" />
+    <path d="M4 20c0-3.6 3.6-6.4 8-6.4s8 2.8 8 6.4" />
+  </svg>
+);
+const BookmarkIcon = () => (
+  <svg {...icon}>
+    <path d="M6 3h12v18l-6-4-6 4V3z" />
+  </svg>
+);
+const BellIcon = () => (
+  <svg {...icon}>
+    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+    <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+  </svg>
+);
+const ShieldIcon = () => (
+  <svg {...icon}>
+    <path d="M12 3l8 3v6c0 4.6-3.4 8.4-8 9-4.6-.6-8-4.4-8-9V6l8-3z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+const MenuIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+const MoonIcon = () => (
+  <svg {...icon} width={20} height={20}>
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </svg>
+);
+const SunIcon = () => (
+  <svg {...icon} width={20} height={20}>
+    <circle cx="12" cy="12" r="3.8" />
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M2 12h2M20 12h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5" />
+  </svg>
+);
+const SwitchIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 16l7-7" />
+  </svg>
+);
+
+function useOutside(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && close();
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, [open, close]);
+  return ref;
+}
 
 /** 휴대폰 브라우저면 앱 안내 (초대 링크 화면은 빼고) */
 function AppNotice() {
@@ -19,7 +98,7 @@ function AppNotice() {
   }, []);
   if (!show || pathname.startsWith("/invite/")) return null;
   return (
-    <div className="flex items-center gap-3 bg-accent px-4 py-2.5 text-sm text-accent-foreground">
+    <div className="flex items-center gap-3 bg-accent px-4 py-2 text-sm text-accent-foreground">
       <span className="flex-1">휴대폰에서는 성경나눔장소 앱으로 더 편하게 쓸 수 있어요. (앱 출시 준비 중)</span>
       <button
         type="button"
@@ -35,16 +114,153 @@ function AppNotice() {
   );
 }
 
-const NAV = [
-  { href: "/", label: "홈" },
-  { href: "/me", label: "나" },
-];
+function HeaderClock() {
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    const tick = () =>
+      setLabel(
+        new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+      );
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <p className="pointer-events-none absolute left-1/2 top-1/2 hidden max-w-[20rem] -translate-x-1/2 -translate-y-1/2 truncate text-center text-sm text-muted md:block">
+      {label}
+    </p>
+  );
+}
 
-/** 로그인한 화면의 틀: 로그인·프로필 확인 + 위쪽 메뉴 */
+function ThemeButton() {
+  const [dark, setDark] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        document.documentElement.classList.toggle("dark", !dark);
+        localStorage.setItem("theme", dark ? "light" : "dark");
+        setDark(!dark);
+      }}
+      className="flex size-10 items-center justify-center rounded-xl text-ink transition-colors hover:text-accent"
+      aria-label={dark ? "라이트 모드" : "다크 모드"}
+    >
+      {dark ? <SunIcon /> : <MoonIcon />}
+    </button>
+  );
+}
+
+/** 로고(또는 공동체 사진)를 누르면 공동체 바꾸기 */
+function CommunityPicker() {
+  const router = useRouter();
+  const { me, communityId, setCommunityId } = useSession();
+  const [open, setOpen] = useState(false);
+  const ref = useOutside(open, () => setOpen(false));
+  const current = me?.communities.find((c) => c.id === communityId);
+  return (
+    <div ref={ref} className="relative z-10 flex min-w-0 items-center">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="공동체 바꾸기" className="group/switch flex min-w-0 items-center gap-2.5 rounded-xl">
+        <span className="relative shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={current?.image ?? "/logo.png"} alt="" className="size-[calc(3rem*0.8)] rounded-xl object-cover" />
+          <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-ink/50 text-white opacity-0 transition-opacity group-hover/switch:opacity-100">
+            <SwitchIcon />
+          </span>
+        </span>
+        <span className="truncate font-display text-base text-ink sm:text-lg">{current?.name ?? "성경나눔장소"}</span>
+      </button>
+      {open ? (
+        <div className="absolute left-0 top-full mt-2 w-64 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
+          {me?.communities.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setCommunityId(c.id);
+                setOpen(false);
+                router.push("/");
+              }}
+              className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-accent-soft ${c.id === communityId ? "font-semibold" : ""}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.image ?? "/logo.png"} alt="" className="size-7 rounded-lg object-cover" />
+              <span className="flex-1 truncate">{c.name}</span>
+              {c.id === me.mainCommunityId ? <span className="text-xs text-muted">메인</span> : null}
+            </button>
+          ))}
+          <Link href="/communities/apply" onClick={() => setOpen(false)} className="block border-t border-line px-3 py-2 text-xs text-muted hover:bg-accent-soft">
+            + 새 공동체 개설 신청
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const navBtn = "group/navbtn relative flex size-11 items-center justify-center rounded-xl transition hover:bg-accent-soft hover:text-accent-foreground";
+
+function NavTip({ label }: { label: string }) {
+  return (
+    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md border border-line bg-surface px-3 py-1 text-sm font-medium text-ink opacity-0 shadow-md transition-opacity duration-150 group-hover/navbtn:opacity-100 lg:block">
+      {label}
+    </span>
+  );
+}
+
+function Badge({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <span className="absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[#e0245e] px-1 text-[10px] font-bold leading-none text-white">
+      {n > 9 ? "9+" : n}
+    </span>
+  );
+}
+
+/** ☰ 메뉴: 설정·관리·로그아웃 */
+function MoreMenu({ up }: { up?: boolean }) {
+  const router = useRouter();
+  const { me, signOut } = useSession();
+  const [open, setOpen] = useState(false);
+  const ref = useOutside(open, () => setOpen(false));
+  const items: [string, () => void][] = [["설정", () => router.push("/settings")]];
+  if (me?.role !== "USER") items.push(["성장 관리 (임원)", () => router.push("/communities/seongjang/manage")]);
+  if (me?.role === "ADMIN") items.push(["관리자 페이지", () => router.push("/admin")]);
+  items.push(["공동체 개설 신청", () => router.push("/communities/apply")], ["로그아웃", () => void signOut()]);
+  return (
+    <div ref={ref} className="relative flex justify-center">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="메뉴" className={`${navBtn} text-ink`}>
+        <MenuIcon />
+      </button>
+      {open ? (
+        <div
+          role="menu"
+          className={`absolute z-50 w-40 overflow-hidden rounded-lg border border-line bg-surface py-0.5 shadow-lg ${up ? "bottom-full right-0 mb-2" : "bottom-0 left-full ml-2"}`}
+        >
+          {items.map(([label, run]) => (
+            <button
+              key={label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                run();
+              }}
+              className="block w-full px-3 py-2 text-left text-xs font-medium text-ink hover:bg-accent-soft"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** 로그인한 화면의 틀: 위쪽 머리글 + 왼쪽 아이콘 메뉴(넓은 화면) / 아래쪽 메뉴(좁은 화면) */
 export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { ready, me, refresh, signOut } = useSession();
+  const { ready, me, refresh } = useSession();
 
   useEffect(() => {
     if (!ready) return;
@@ -59,53 +275,55 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (!ready || !me?.profileDone) return <Loading />;
 
+  const nav = [
+    { href: "/", label: "게시글", icon: <FeedIcon /> },
+    { href: "/write", label: "말씀묵상", icon: <BookHeartIcon /> },
+    { href: "/me", label: "마이페이지", icon: <UserIcon /> },
+    { href: "/bookmarks", label: "북마크", icon: <BookmarkIcon /> },
+    { href: "/notifications", label: "알림", icon: <BellIcon />, badge: me.unreadCount },
+    ...(me.role === "ADMIN" ? [{ href: "/admin", label: "관리자", icon: <ShieldIcon /> }] : []),
+  ];
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
   return (
-    <>
-      <AppNotice />
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
-          <Link href="/" className="mr-4 flex items-center gap-2">
-            <Image src="/logo.png" alt="" width={32} height={32} className="rounded-lg" />
-            <span className="hidden font-bold sm:inline">성경나눔장소</span>
-          </Link>
-          <nav className="flex gap-1">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`rounded-lg px-3 py-2 text-sm ${pathname === n.href ? "bg-accent-soft font-semibold" : "text-muted hover:text-ink"}`}
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <span className="flex-1" />
-          <Link href="/write" className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground hover:brightness-95">
-            ✏️ <span className="hidden sm:inline">묵상 쓰기</span>
-          </Link>
-          <Link href="/notifications" aria-label="알림" className="relative rounded-lg px-2 py-1 text-xl hover:bg-accent-soft">
-            🔔
-            {me.unreadCount ? (
-              <span className="absolute -right-0.5 -top-0.5 min-w-4.5 rounded-full bg-red-500 px-1 text-center text-[11px] font-bold leading-4.5 text-white">
-                {Math.min(me.unreadCount, 99)}
-              </span>
-            ) : null}
-          </Link>
-          <Menu
-            label="내 메뉴"
-            trigger={<Avatar user={me} size={32} />}
-            items={[
-              { label: "내 묵상", onClick: () => router.push("/me") },
-              { label: "북마크", onClick: () => router.push("/bookmarks") },
-              ...(me.role === "USER" ? [] : [{ label: "성장 관리 (임원)", onClick: () => router.push("/communities/seongjang/manage") }]),
-              ...(me.role === "ADMIN" ? [{ label: "관리자 페이지", onClick: () => router.push("/admin") }] : []),
-              { label: "설정", onClick: () => router.push("/settings") },
-              { label: "로그아웃", onClick: () => void signOut() },
-            ]}
-          />
+    <div className="relative min-h-screen bg-bg pb-24 pt-[var(--app-header-height)] lg:pb-12">
+      <header className="fixed inset-x-0 top-0 z-40 bg-surface/95 backdrop-blur-md">
+        <div className="relative flex h-[var(--app-header-height)] w-full items-center justify-between gap-3 px-4 sm:px-6">
+          <CommunityPicker />
+          <HeaderClock />
+          <div className="relative z-10 flex shrink-0 items-center gap-1">
+            <ThemeButton />
+          </div>
         </div>
       </header>
-      <div className="mx-auto max-w-6xl px-4 py-6">{children}</div>
-    </>
+      <AppNotice />
+
+      <aside className="fixed bottom-0 left-0 top-[var(--app-header-height)] z-30 hidden w-16 flex-col items-center py-4 lg:flex">
+        <span className="flex-1" />
+        <nav className="flex flex-col items-center gap-2">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} aria-label={n.label} className={`${navBtn} ${active(n.href) ? "bg-accent-soft text-accent-foreground" : "text-ink"}`}>
+              {n.icon}
+              <Badge n={n.badge ?? 0} />
+              <NavTip label={n.label} />
+            </Link>
+          ))}
+        </nav>
+        <span className="flex-1" />
+        <MoreMenu />
+      </aside>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-surface/95 px-2 py-1.5 backdrop-blur-md lg:hidden">
+        {nav.slice(0, 5).map((n) => (
+          <Link key={n.href} href={n.href} aria-label={n.label} className={`${navBtn} ${active(n.href) ? "text-accent" : "text-ink"}`}>
+            {n.icon}
+            <Badge n={n.badge ?? 0} />
+          </Link>
+        ))}
+        <MoreMenu up />
+      </nav>
+
+      <main className="mx-auto w-full max-w-6xl px-3 pt-[15px] sm:px-4 lg:pl-20">{children}</main>
+    </div>
   );
 }

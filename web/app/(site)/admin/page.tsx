@@ -326,7 +326,7 @@ export default function Admin() {
   if (me.role !== "ADMIN") return <Empty text="관리자만 볼 수 있어요." />;
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">관리자</h1>
+      <h1 className="font-display text-2xl">관리자</h1>
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Chip key={t} on={tab === t} onClick={() => setTab(t)}>

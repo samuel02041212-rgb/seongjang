@@ -49,20 +49,7 @@ export default function Home() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        {/* 좁은 화면: 공동체 고르기 */}
-        <select
-          aria-label="공동체"
-          value={communityId ?? ""}
-          onChange={(e) => setCommunityId(e.target.value)}
-          className="rounded-xl border border-line bg-surface px-3 py-2.5 font-semibold lg:hidden"
-        >
-          {me.communities.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+      <main className="mx-auto flex w-full max-w-[calc(36rem*1.3*0.95)] flex-col gap-7">
         {info?.todayPassage ? (
           <Link href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`} className="rounded-2xl bg-accent p-4 text-accent-foreground lg:hidden">
             <span className="block text-xs font-semibold">오늘의 본문</span>

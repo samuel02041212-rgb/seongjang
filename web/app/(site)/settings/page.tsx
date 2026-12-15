@@ -106,7 +106,7 @@ export default function Settings() {
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-5">
-      <h1 className="text-xl font-bold">설정</h1>
+      <h1 className="font-display text-xl">설정</h1>
 
       <Section title="프로필">
         <div className="flex flex-col gap-4">

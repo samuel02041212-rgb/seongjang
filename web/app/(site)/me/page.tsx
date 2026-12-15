@@ -114,7 +114,7 @@ export default function MePage() {
       </aside>
 
       <main className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <h1 className="text-lg font-bold">
+        <h1 className="font-display text-lg">
           {day ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일 묵상` : `${m}월의 묵상`}
           {day ? (
             <button type="button" onClick={() => setDay(null)} className="ml-3 text-sm font-normal text-muted hover:text-ink">

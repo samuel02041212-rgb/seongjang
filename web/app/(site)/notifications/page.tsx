@@ -71,7 +71,7 @@ export default function Notifications() {
   if (!items) return <Loading />;
   return (
     <main className="mx-auto max-w-xl">
-      <h1 className="mb-4 text-xl font-bold">알림</h1>
+      <h1 className="mb-4 font-display text-xl">알림</h1>
       {!items.length ? <Empty text="받은 알림이 없어요." /> : null}
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         {items.map((n) => (
