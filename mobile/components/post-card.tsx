@@ -110,6 +110,11 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
       <Pressable onPress={open} disabled={!open}>
         {post.images.length ? <Photos images={post.images} width={width} /> : null}
         <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
+          {post.title ? (
+            <T bold size={19}>
+              {post.title}
+            </T>
+          ) : null}
           {post.passageLabel ? (
             <Pressable
               onPress={() => router.push(`/passage?ref=${encodeURIComponent(post.passageRef!)}`)}

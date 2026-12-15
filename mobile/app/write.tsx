@@ -38,6 +38,7 @@ export default function Write() {
   const others = me.communities.filter((x) => !x.isDefault);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [ref, setRef] = useState('');
   const [passage, setPassage] = useState<Passage | null>(null);
@@ -52,6 +53,7 @@ export default function Write() {
     if (edit) {
       void api<Post>(`/api/posts/${edit}`).then((p) => {
         setPhotos(p.images.map((i) => ({ uri: i.url, width: i.width, height: i.height, uploaded: true })));
+        setTitle(p.title);
         setBody(p.body);
         setRef(p.passageRef ?? '');
         setIsPublic(p.visibility === 'PUBLIC');
@@ -102,6 +104,7 @@ export default function Write() {
   }
 
   async function submit() {
+    if (!title.trim()) return Alert.alert('묵상 쓰기', '제목을 입력해 주세요.');
     if (!body.trim() && !photos.length) return Alert.alert('묵상 쓰기', '사진이나 글을 넣어 주세요.');
     setSaving(true);
     try {
@@ -115,6 +118,7 @@ export default function Write() {
         }
       }
       const data = {
+        title,
         body,
         passageRef: ref.trim() || null,
         images,
@@ -241,12 +245,21 @@ export default function Write() {
         />
 
         <TextInput
+          value={title}
+          onChangeText={setTitle}
+          maxLength={100}
+          placeholder="말씀묵상 제목"
+          placeholderTextColor={c.muted}
+          style={{ fontSize: 22, fontWeight: '700', color: c.text, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line }}
+        />
+
+        <TextInput
           value={body}
           onChangeText={onChangeBody}
           multiline
           placeholder={'오늘 말씀에서 받은 은혜를 나눠 주세요.\n#롬8:28 처럼 쓰고 띄어쓰면 구절이 들어가요.'}
           placeholderTextColor={c.muted}
-          style={{ minHeight: 180, fontSize: 16, lineHeight: 24, color: c.text, textAlignVertical: 'top' }}
+          style={{ minHeight: 320, fontSize: 16, lineHeight: 24, color: c.text, textAlignVertical: 'top' }}
         />
 
         <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 16 }}>
