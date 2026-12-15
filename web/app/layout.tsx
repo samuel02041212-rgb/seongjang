@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Black_Han_Sans, Nanum_Myeongjo, Noto_Sans_KR } from "next/font/google";
+import { Gowun_Batang, Nanum_Myeongjo, Noto_Sans_KR } from "next/font/google";
 
 import { SiteFooter } from "@/components/site-footer";
 
@@ -18,10 +18,10 @@ const myeongjo = Nanum_Myeongjo({
   weight: ["400", "700"],
 });
 
-const blackHanSans = Black_Han_Sans({
+const gowunBatang = Gowun_Batang({
   subsets: ["latin"],
-  variable: "--font-black-han",
-  weight: "400",
+  variable: "--font-gowun",
+  weight: "700",
 });
 
 export const metadata: Metadata = {
@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={`${noto.variable} ${myeongjo.variable} ${blackHanSans.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="ko" className={`${noto.variable} ${myeongjo.variable} ${gowunBatang.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col font-sans">
         <Script id="theme-init" strategy="beforeInteractive">
           {`(function(){try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}})();`}

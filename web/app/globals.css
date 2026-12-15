@@ -38,7 +38,7 @@
   --color-line: var(--line);
   --font-sans: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
   --font-emotional: var(--font-myeongjo), serif;
-  --font-display: var(--font-black-han), sans-serif;
+  --font-display: var(--font-gowun), serif;
 }
 
 /* 앱 화면(레크 제외)은 모서리를 직각으로. 동그라미(rounded-full)는 그대로 */
