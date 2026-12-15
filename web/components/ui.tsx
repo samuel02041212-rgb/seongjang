@@ -47,11 +47,10 @@ export function Avatar({ user, size = 40 }: { user: { nickname: string | null; i
     return <img src={user.image} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
   }
   return (
-    <span
-      className="flex shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground"
-      style={{ width: size, height: size, fontSize: size * 0.42 }}
-    >
-      {user.nickname?.[0] ?? "?"}
+    <span className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-line text-muted" style={{ width: size, height: size }}>
+      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+      </svg>
     </span>
   );
 }

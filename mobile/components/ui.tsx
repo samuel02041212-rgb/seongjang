@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -102,14 +103,13 @@ export function Avatar({ user, size = 36 }: { user: Pick<Author, 'nickname' | 'i
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: c.accent,
+        backgroundColor: c.line,
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
       }}
     >
-      <Text style={{ color: c.onAccent, fontWeight: '700', fontSize: size * 0.42 }}>
-        {user.nickname?.slice(0, 1) ?? '?'}
-      </Text>
+      <MaterialCommunityIcons name="account" size={size * 0.72} color={c.muted} />
     </View>
   );
 }
