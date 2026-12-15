@@ -181,7 +181,7 @@ export default function Write() {
             style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 12 }}
           >
             <T bold size={14}>
-              📖 {passage.label}
+              {passage.label}
             </T>
             <T muted size={13}>
               {showPassage ? '접기 ▲' : '펴기 ▼'}
@@ -204,8 +204,8 @@ export default function Write() {
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {chip('📷 촬영', false, () => addPhotos(true))}
-          {chip('🖼 앨범', false, () => addPhotos(false))}
+          {chip('촬영', false, () => addPhotos(true))}
+          {chip('앨범', false, () => addPhotos(false))}
           <T muted size={13} style={{ alignSelf: 'center' }}>
             {photos.length}/{MAX_PHOTOS}
           </T>
@@ -268,7 +268,7 @@ export default function Write() {
           </T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {chip('공개', isPublic, () => setIsPublic(true))}
-            {chip('🔒 나만 보기', !isPublic, () => setIsPublic(false))}
+            {chip('나만 보기', !isPublic, () => setIsPublic(false))}
           </View>
           {isPublic ? (
             <>

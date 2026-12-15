@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -49,11 +50,13 @@ function Photos({ images, width }: { images: Post['images']; width: number }) {
   );
 }
 
-function ReactionButton({ icon, count, active, onPress }: { icon: string; count?: number; active: boolean; onPress: () => void }) {
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+function ReactionButton({ icon, count, active, onPress }: { icon: IconName; count?: number; active: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: active ? 1 : 0.55 }}>
-      <Text style={{ fontSize: 18 }}>{icon}</Text>
+    <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <MaterialCommunityIcons name={icon} size={21} color={active ? c.text : c.muted} />
       {count !== undefined ? <Text style={{ color: c.text, fontSize: 14, fontWeight: active ? '700' : '400' }}>{count}</Text> : null}
     </Pressable>
   );
@@ -94,7 +97,7 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
               {post.author.nickname}
             </T>
             <T muted size={12} numberOfLines={1}>
-              {[post.author.church, timeAgo(post.createdAt), post.edited ? '수정됨' : null, post.visibility === 'PRIVATE' ? '🔒 나만 보기' : null]
+              {[post.author.church, timeAgo(post.createdAt), post.edited ? '수정됨' : null, post.visibility === 'PRIVATE' ? '나만 보기' : null]
                 .filter(Boolean)
                 .join(' · ')}
             </T>
@@ -102,7 +105,7 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
         </Pressable>
         {onMenu ? (
           <Pressable onPress={onMenu} hitSlop={12}>
-            <Text style={{ color: c.muted, fontSize: 20 }}>⋯</Text>
+            <MaterialCommunityIcons name="dots-horizontal" size={22} color={c.muted} />
           </Pressable>
         ) : null}
       </View>
@@ -118,10 +121,20 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
           {post.passageLabel ? (
             <Pressable
               onPress={() => router.push(`/passage?ref=${encodeURIComponent(post.passageRef!)}`)}
-              style={{ alignSelf: 'flex-start', backgroundColor: c.card, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}
+              style={{
+                alignSelf: 'flex-start',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                backgroundColor: c.card,
+                borderRadius: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+              }}
             >
+              <MaterialCommunityIcons name="book-open-variant" size={14} color={c.muted} />
               <T size={13} bold>
-                📖 {post.passageLabel}
+                {post.passageLabel}
               </T>
             </Pressable>
           ) : null}
@@ -134,11 +147,11 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
       </Pressable>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, padding: 16 }}>
-        <ReactionButton icon="❤️" count={r.likeCount} active={r.liked} onPress={() => toggle('like')} />
-        <ReactionButton icon="🙏" count={r.prayCount} active={r.prayed} onPress={() => toggle('pray')} />
-        {!full ? <ReactionButton icon="💬" count={post.commentCount} active={false} onPress={open!} /> : null}
+        <ReactionButton icon={r.liked ? 'heart' : 'heart-outline'} count={r.likeCount} active={r.liked} onPress={() => toggle('like')} />
+        <ReactionButton icon="hands-pray" count={r.prayCount} active={r.prayed} onPress={() => toggle('pray')} />
+        {!full ? <ReactionButton icon="comment-outline" count={post.commentCount} active={false} onPress={open!} /> : null}
         <View style={{ flex: 1 }} />
-        <ReactionButton icon="🔖" active={r.bookmarked} onPress={() => toggle('bookmark')} />
+        <ReactionButton icon={r.bookmarked ? 'bookmark' : 'bookmark-outline'} active={r.bookmarked} onPress={() => toggle('bookmark')} />
       </View>
     </View>
   );

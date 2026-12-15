@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -57,7 +58,7 @@ export default function MeTab() {
             <T muted>{me.church}</T>
           </View>
           <Pressable onPress={() => router.push('/settings')} hitSlop={10}>
-            <Text style={{ fontSize: 24 }}>⚙️</Text>
+            <MaterialCommunityIcons name="cog-outline" size={26} color={c.text} />
           </Pressable>
         </View>
 

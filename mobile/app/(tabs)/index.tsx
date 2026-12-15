@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Image, Modal, Pressable, RefreshControl, Text, View } from 'react-native';
@@ -42,23 +43,33 @@ export default function Home() {
           style={{ margin: 12, marginBottom: 4, padding: 14, borderRadius: 14, backgroundColor: c.accent }}
         >
           <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>오늘의 본문</Text>
-          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>📖 {info.todayPassage.label}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <MaterialCommunityIcons name="book-open-variant" size={18} color={c.onAccent} />
+            <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>{info.todayPassage.label}</Text>
+          </View>
         </Pressable>
       ) : null}
       {info?.notice ? (
         <View style={{ marginHorizontal: 12, marginTop: 8, padding: 12, borderRadius: 12, backgroundColor: c.card }}>
-          <T size={13} bold numberOfLines={1}>
-            📢 {info.notice.title}
-          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <MaterialCommunityIcons name="bullhorn-outline" size={15} color={c.text} />
+            <T size={13} bold numberOfLines={1} style={{ flex: 1 }}>
+              {info.notice.title}
+            </T>
+          </View>
           <T size={13} muted numberOfLines={2}>
             {info.notice.body}
           </T>
         </View>
       ) : null}
       {info?.canManage ? (
-        <Pressable onPress={() => router.push(`/community/${info.id}`)} style={{ marginHorizontal: 16, marginTop: 10 }}>
+        <Pressable
+          onPress={() => router.push(`/community/${info.id}`)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginHorizontal: 16, marginTop: 10 }}
+        >
+          <MaterialCommunityIcons name="cog-outline" size={15} color={c.muted} />
           <T size={13} muted>
-            ⚙️ 공동체 관리{info.pendingCount ? ` · 가입 신청 ${info.pendingCount}건` : ''}
+            공동체 관리{info.pendingCount ? ` · 가입 신청 ${info.pendingCount}건` : ''}
           </T>
         </Pressable>
       ) : null}
@@ -88,7 +99,7 @@ export default function Home() {
           </T>
         </Pressable>
         <Pressable onPress={() => router.push('/notifications')} hitSlop={10}>
-          <Text style={{ fontSize: 22 }}>🔔</Text>
+          <MaterialCommunityIcons name="bell-outline" size={24} color={c.text} />
           {me.unreadCount ? (
             <View
               style={{

@@ -1,5 +1,6 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, Tabs } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useColors } from '@/lib/colors';
 
@@ -20,7 +21,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: '홈',
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 22 }}>⌂</Text>,
+          tabBarIcon: ({ focused }) => <MaterialCommunityIcons name={focused ? 'home' : 'home-outline'} size={24} color={focused ? c.tabIconSelected : c.tabIconDefault} />,
         }}
       />
       <Tabs.Screen
@@ -38,7 +39,7 @@ export default function TabLayout() {
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: c.onAccent, fontSize: 22, lineHeight: 26, fontWeight: '700' }}>＋</Text>
+              <MaterialCommunityIcons name="plus" size={22} color={c.onAccent} />
             </View>
           ),
         }}
@@ -53,7 +54,7 @@ export default function TabLayout() {
         name="me"
         options={{
           title: '나',
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 20 }}>☺</Text>,
+          tabBarIcon: ({ focused }) => <MaterialCommunityIcons name={focused ? 'account' : 'account-outline'} size={24} color={focused ? c.tabIconSelected : c.tabIconDefault} />,
         }}
       />
     </Tabs>
