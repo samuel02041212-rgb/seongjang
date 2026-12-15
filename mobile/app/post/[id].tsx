@@ -154,7 +154,7 @@ export default function PostDetail() {
       style={{ flex: 1, backgroundColor: c.background }}
     >
       <ScrollView>
-        <PostCard key={post.id + post.likeCount + post.prayCount} post={post} full onMenu={postMenu} />
+        <PostCard key={post.id + post.likeCount} post={post} full onMenu={postMenu} />
         <View style={{ height: 8, backgroundColor: c.card }} />
         <T bold size={14} style={{ padding: 16, paddingBottom: 4 }}>
           댓글 {comments.length}

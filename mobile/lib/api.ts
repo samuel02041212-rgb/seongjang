@@ -103,6 +103,7 @@ export type Post = {
   commentCount: number;
   liked: boolean;
   prayed: boolean;
+  commented: boolean;
   bookmarked: boolean;
   mine: boolean;
   hidden: boolean;

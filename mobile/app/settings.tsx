@@ -15,7 +15,6 @@ const NOTIFY: [NotificationType, string][] = [
   ['COMMENT', '내 묵상에 댓글'],
   ['REPLY', '내 댓글에 답글'],
   ['LIKE', '좋아요'],
-  ['PRAY', '기도'],
   ['JOIN_REQUEST', '공동체 가입 신청 (대표)'],
   ['JOIN_APPROVED', '공동체 가입 승인'],
   ['COMMUNITY_APPROVED', '공동체 개설 승인'],

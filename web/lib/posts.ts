@@ -35,6 +35,7 @@ export function postInclude(viewerId: string) {
     communities: { select: { communityId: true } },
     reactions: { where: { userId: viewerId }, select: { type: true } },
     bookmarks: { where: { userId: viewerId }, select: { userId: true } },
+    comments: { where: { authorId: viewerId }, select: { id: true }, take: 1 },
     _count: {
       select: {
         comments: true,
@@ -71,6 +72,7 @@ export async function serializePosts(rows: PostRow[], viewerId: string) {
     liked: p.reactions.some((r) => r.type === "LIKE"),
     prayed: p.reactions.some((r) => r.type === "PRAY"),
     bookmarked: p.bookmarks.length > 0,
+    commented: p.comments.length > 0,
     mine: p.authorId === viewerId,
     hidden: !!p.hiddenAt,
   }));

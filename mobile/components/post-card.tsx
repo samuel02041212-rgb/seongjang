@@ -8,7 +8,7 @@ import { api, errorText, type Post } from '@/lib/api';
 import { useColors } from '@/lib/colors';
 import { timeAgo } from '@/lib/format';
 
-type Reactions = Pick<Post, 'likeCount' | 'prayCount' | 'liked' | 'prayed' | 'bookmarked'>;
+type Reactions = Pick<Post, 'likeCount' | 'liked' | 'bookmarked'>;
 
 function Photos({ images, width }: { images: Post['images']; width: number }) {
   const c = useColors();
@@ -56,7 +56,7 @@ function ReactionButton({ icon, count, active, onPress }: { icon: IconName; coun
   const c = useColors();
   return (
     <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <MaterialCommunityIcons name={icon} size={21} color={active ? c.text : c.muted} />
+      <MaterialCommunityIcons name={icon} size={21} color={active ? c.accent : c.muted} />
       {count !== undefined ? <Text style={{ color: c.text, fontSize: 14, fontWeight: active ? '700' : '400' }}>{count}</Text> : null}
     </Pressable>
   );
@@ -68,13 +68,12 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
   const { width } = useWindowDimensions();
   const [r, setR] = useState<Reactions>(post);
 
-  async function toggle(type: 'like' | 'pray' | 'bookmark') {
-    const on = type === 'like' ? !r.liked : type === 'pray' ? !r.prayed : !r.bookmarked;
+  async function toggle(type: 'like' | 'bookmark') {
+    const on = type === 'like' ? !r.liked : !r.bookmarked;
     const prev = r;
     setR({
       ...r,
       ...(type === 'like' ? { liked: on, likeCount: r.likeCount + (on ? 1 : -1) } : {}),
-      ...(type === 'pray' ? { prayed: on, prayCount: r.prayCount + (on ? 1 : -1) } : {}),
       ...(type === 'bookmark' ? { bookmarked: on } : {}),
     });
     try {
@@ -148,8 +147,14 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, padding: 16 }}>
         <ReactionButton icon={r.liked ? 'heart' : 'heart-outline'} count={r.likeCount} active={r.liked} onPress={() => toggle('like')} />
-        <ReactionButton icon="hands-pray" count={r.prayCount} active={r.prayed} onPress={() => toggle('pray')} />
-        {!full ? <ReactionButton icon="comment-outline" count={post.commentCount} active={false} onPress={open!} /> : null}
+        {!full ? (
+          <ReactionButton
+            icon={post.commented ? 'comment' : 'comment-outline'}
+            count={post.commentCount}
+            active={post.commented}
+            onPress={open!}
+          />
+        ) : null}
         <View style={{ flex: 1 }} />
         <ReactionButton icon={r.bookmarked ? 'bookmark' : 'bookmark-outline'} active={r.bookmarked} onPress={() => toggle('bookmark')} />
       </View>

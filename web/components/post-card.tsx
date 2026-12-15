@@ -8,7 +8,7 @@ import { PassageChip } from "@/components/passage";
 import { Avatar, Menu } from "@/components/ui";
 import { api, errorText, timeAgo, type Post } from "@/lib/client";
 
-type Reactions = Pick<Post, "likeCount" | "prayCount" | "liked" | "prayed" | "bookmarked">;
+type Reactions = Pick<Post, "likeCount" | "liked" | "bookmarked">;
 
 function Photos({ images }: { images: Post["images"] }) {
   const [index, setIndex] = useState(0);
@@ -41,7 +41,13 @@ function Photos({ images }: { images: Post["images"] }) {
   );
 }
 
-function ReactionButton({ icon, label, count, active, onClick }: { icon: string; label: string; count?: number; active: boolean; onClick: () => void }) {
+const ICONS = {
+  heart: "M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z",
+  comment: "M4 5.5h16v11H9l-5 4v-15Z",
+  bookmark: "M6.5 3.5h11v17L12 16.5l-5.5 4v-17Z",
+};
+
+function ReactionButton({ icon, label, count, active, onClick }: { icon: keyof typeof ICONS; label: string; count?: number; active: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -52,10 +58,12 @@ function ReactionButton({ icon, label, count, active, onClick }: { icon: string;
         e.stopPropagation();
         onClick();
       }}
-      className={`flex items-center gap-1.5 rounded-lg px-2 py-1 hover:bg-accent-soft ${active ? "" : "opacity-55"}`}
+      className={`flex items-center gap-1.5 rounded-lg px-2 py-1 hover:bg-accent-soft ${active ? "text-accent" : "text-muted"}`}
     >
-      <span className="text-lg">{icon}</span>
-      {count !== undefined ? <span className={`text-sm ${active ? "font-bold" : ""}`}>{count}</span> : null}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+        <path d={ICONS[icon]} />
+      </svg>
+      {count !== undefined ? <span className={`text-sm text-ink ${active ? "font-bold" : ""}`}>{count}</span> : null}
     </button>
   );
 }
@@ -67,13 +75,12 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
   const router = useRouter();
   const [r, setR] = useState<Reactions>(post);
 
-  async function toggle(type: "like" | "pray" | "bookmark") {
-    const on = type === "like" ? !r.liked : type === "pray" ? !r.prayed : !r.bookmarked;
+  async function toggle(type: "like" | "bookmark") {
+    const on = type === "like" ? !r.liked : !r.bookmarked;
     const prev = r;
     setR({
       ...r,
       ...(type === "like" ? { liked: on, likeCount: r.likeCount + (on ? 1 : -1) } : {}),
-      ...(type === "pray" ? { prayed: on, prayCount: r.prayCount + (on ? 1 : -1) } : {}),
       ...(type === "bookmark" ? { bookmarked: on } : {}),
     });
     try {
@@ -130,11 +137,10 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
       </div>
 
       <footer className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
-        <ReactionButton icon="❤️" label="좋아요" count={r.likeCount} active={r.liked} onClick={() => void toggle("like")} />
-        <ReactionButton icon="🙏" label="기도" count={r.prayCount} active={r.prayed} onClick={() => void toggle("pray")} />
-        {!full ? <ReactionButton icon="💬" label="댓글" count={post.commentCount} active={false} onClick={() => router.push(href)} /> : null}
+        <ReactionButton icon="heart" label="좋아요" count={r.likeCount} active={r.liked} onClick={() => void toggle("like")} />
+        {!full ? <ReactionButton icon="comment" label="댓글" count={post.commentCount} active={post.commented} onClick={() => router.push(href)} /> : null}
         <span className="flex-1" />
-        <ReactionButton icon="🔖" label="북마크" active={r.bookmarked} onClick={() => void toggle("bookmark")} />
+        <ReactionButton icon="bookmark" label="북마크" active={r.bookmarked} onClick={() => void toggle("bookmark")} />
       </footer>
     </article>
   );
