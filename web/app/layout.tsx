@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Gowun_Batang, Nanum_Myeongjo, Noto_Sans_KR } from "next/font/google";
+import { Nanum_Myeongjo, Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
 
 import { SiteFooter } from "@/components/site-footer";
 
@@ -18,9 +18,9 @@ const myeongjo = Nanum_Myeongjo({
   weight: ["400", "700"],
 });
 
-const gowunBatang = Gowun_Batang({
+const notoSerif = Noto_Serif_KR({
   subsets: ["latin"],
-  variable: "--font-gowun",
+  variable: "--font-noto-serif",
   weight: "700",
 });
 
@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={`${noto.variable} ${myeongjo.variable} ${gowunBatang.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="ko" className={`${noto.variable} ${myeongjo.variable} ${notoSerif.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col font-sans">
         <Script id="theme-init" strategy="beforeInteractive">
           {`(function(){try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}})();`}
