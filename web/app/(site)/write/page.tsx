@@ -9,7 +9,13 @@ import { Button, Chip, Field } from "@/components/ui";
 import { api, errorText, uploadImage, type Community, type Passage, type Post } from "@/lib/client";
 
 /** 올릴 사진: 새로 고른 것은 file, 이미 올린 것은 url만 */
-type Photo = { preview: string; file?: File; url?: string; width?: number; height?: number };
+type Photo = {
+  preview: string;
+  file?: File;
+  url?: string;
+  width?: number;
+  height?: number;
+};
 
 const MAX_PHOTOS = 10;
 // `#롬8:28` 뒤에 띄어쓰기나 줄바꿈을 치면 본문으로 바꾼다.
@@ -29,6 +35,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   const others = me.communities.filter((x) => !x.isDefault);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [ref, setRef] = useState(startRef ?? "");
   const [refKey, setRefKey] = useState<string | null>(null);
@@ -44,7 +51,15 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   useEffect(() => {
     if (edit) {
       void api<Post>(`/api/posts/${edit}`).then((p) => {
-        setPhotos(p.images.map((i) => ({ preview: i.url, url: i.url, width: i.width, height: i.height })));
+        setPhotos(
+          p.images.map((i) => ({
+            preview: i.url,
+            url: i.url,
+            width: i.width,
+            height: i.height,
+          })),
+        );
+        setTitle(p.title);
         setBody(p.body);
         setRef(p.passageRef ?? "");
         setIsPublic(p.visibility === "PUBLIC");
@@ -91,6 +106,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   }
 
   async function submit() {
+    if (!title.trim()) return setError("제목을 입력해 주세요.");
     if (!body.trim() && !photos.length) return setError("사진이나 글을 넣어 주세요.");
     setSaving(true);
     setError("");
@@ -100,6 +116,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
         images.push(p.file ? await uploadImage(p.file) : { url: p.url!, width: p.width!, height: p.height! });
       }
       const data = {
+        title,
         body,
         passageRef: ref.trim() || null,
         images,
@@ -116,108 +133,117 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      {/* 왼쪽(좁으면 위): 본문 */}
-      <section className="rounded-2xl bg-accent-soft p-5 lg:sticky lg:top-22 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-        <Field label="본문 구절 (선택)" placeholder="예) 롬8:18-30" value={ref} onChange={(e) => setRef(e.target.value)} />
-        <div className="mt-4 max-h-64 overflow-y-auto text-[15px] lg:max-h-none">
-          {refKey ? <PassageText refKey={refKey} /> : <p className="text-sm text-muted">구절을 넣으면 여기에 본문이 나와요.</p>}
-        </div>
-      </section>
+      {/* 왼쪽: 본문, 그 아래 사진·공유 범위 (좁은 화면에선 본문 → 글 → 사진 순서) */}
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+        <section className="order-1 bg-accent-soft p-5">
+          <Field label="본문 구절 (선택)" placeholder="예) 롬8:18-30" value={ref} onChange={(e) => setRef(e.target.value)} />
+          <div className="mt-4 max-h-[50vh] overflow-y-auto text-[15px]">
+            {refKey ? <PassageText refKey={refKey} /> : <p className="text-sm text-muted">구절을 넣으면 여기에 본문이 나와요.</p>}
+          </div>
+        </section>
 
-      {/* 오른쪽: 글쓰기 */}
-      <section className="flex flex-col gap-5">
-        <h1 className="font-display text-xl">{edit ? "묵상 수정" : "묵상 쓰기"}</h1>
-
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDrag(true);
-          }}
-          onDragLeave={() => setDrag(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDrag(false);
-            addFiles(e.dataTransfer.files);
-          }}
-          className={`flex flex-wrap gap-2 rounded-2xl border-2 border-dashed p-3 ${drag ? "border-accent bg-accent-soft" : "border-line"}`}
-        >
-          {photos.map((p, i) => (
-            <div key={p.preview} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.preview} alt="" className="size-24 rounded-xl object-cover" />
+        <section className="order-3 flex flex-col gap-5">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              addFiles(e.dataTransfer.files);
+            }}
+            className={`flex flex-wrap gap-2 border-2 border-dashed p-3 ${drag ? "border-accent bg-accent-soft" : "border-line"}`}
+          >
+            {photos.map((p, i) => (
+              <div key={p.preview} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.preview} alt="" className="size-20 object-cover" />
+                <button
+                  type="button"
+                  aria-label="사진 빼기"
+                  onClick={() => setPhotos(photos.filter((_, j) => j !== i))}
+                  className="absolute right-1 top-1 size-6 rounded-full bg-black/60 text-xs text-white"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            {photos.length < MAX_PHOTOS ? (
               <button
                 type="button"
-                aria-label="사진 빼기"
-                onClick={() => setPhotos(photos.filter((_, j) => j !== i))}
-                className="absolute right-1 top-1 size-6 rounded-full bg-black/60 text-xs text-white"
+                onClick={() => fileInput.current?.click()}
+                className="flex size-20 flex-col items-center justify-center bg-accent-soft text-sm text-muted hover:text-ink"
               >
-                ✕
+                <span className="text-2xl">🖼</span>
+                사진 {photos.length}/{MAX_PHOTOS}
               </button>
-            </div>
-          ))}
-          {photos.length < MAX_PHOTOS ? (
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              className="flex size-24 flex-col items-center justify-center rounded-xl bg-accent-soft text-sm text-muted hover:text-ink"
-            >
-              <span className="text-2xl">🖼</span>
-              사진 {photos.length}/{MAX_PHOTOS}
-            </button>
-          ) : null}
-          <p className="w-full text-xs text-muted">사진을 여기로 끌어다 놓아도 돼요.</p>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            hidden
-            onChange={(e) => {
-              if (e.target.files) addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-        </div>
+            ) : null}
+            <p className="w-full text-xs text-muted">사진을 여기로 끌어다 놓아도 돼요.</p>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              hidden
+              onChange={(e) => {
+                if (e.target.files) addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </div>
 
+          <div className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold">공유 범위</h2>
+            <div className="flex gap-2">
+              <Chip on={isPublic} onClick={() => setIsPublic(true)}>
+                공개
+              </Chip>
+              <Chip on={!isPublic} onClick={() => setIsPublic(false)}>
+                🔒 나만 보기
+              </Chip>
+            </div>
+            {isPublic ? (
+              <>
+                <p className="text-sm text-muted">
+                  공개 글은 성장 피드에 항상 올라가요.
+                  {others.length ? " 함께 올릴 공동체를 골라 주세요." : ""}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {others.map((x) => (
+                    <Chip
+                      key={x.id}
+                      on={targets.includes(x.id)}
+                      onClick={() => setTargets(targets.includes(x.id) ? targets.filter((t) => t !== x.id) : [...targets, x.id])}
+                    >
+                      {targets.includes(x.id) ? `✓ ${x.name}` : x.name}
+                    </Chip>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted">내 달력과 기록에만 남아요.</p>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* 오른쪽 전체: 제목과 글 */}
+      <section className="order-2 flex flex-col gap-3 lg:col-start-2 lg:row-start-1">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={100}
+          placeholder="말씀묵상 제목"
+          className="border-b border-line bg-transparent py-2 font-display text-2xl outline-none placeholder:text-muted focus:border-accent"
+        />
         <textarea
           value={body}
           onChange={(e) => void onChangeBody(e.target.value)}
           placeholder={"오늘 말씀에서 받은 은혜를 나눠 주세요.\n#롬8:28 처럼 쓰고 띄어쓰면 구절이 들어가요."}
-          className="feed-post-book min-h-72 resize-y rounded-2xl border border-line bg-surface p-4 text-[16px] outline-none placeholder:text-muted focus:border-accent"
+          className="feed-post-book font-emotional min-h-[60vh] flex-1 resize-y border border-line bg-surface p-4 text-[16px] outline-none placeholder:text-muted focus:border-accent lg:min-h-[calc(100vh-14rem)]"
         />
-
-        <div className="flex flex-col gap-3 border-t border-line pt-5">
-          <h2 className="text-sm font-semibold">공유 범위</h2>
-          <div className="flex gap-2">
-            <Chip on={isPublic} onClick={() => setIsPublic(true)}>
-              공개
-            </Chip>
-            <Chip on={!isPublic} onClick={() => setIsPublic(false)}>
-              🔒 나만 보기
-            </Chip>
-          </div>
-          {isPublic ? (
-            <>
-              <p className="text-sm text-muted">
-                공개 글은 성장 피드에 항상 올라가요.{others.length ? " 함께 올릴 공동체를 골라 주세요." : ""}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {others.map((x) => (
-                  <Chip
-                    key={x.id}
-                    on={targets.includes(x.id)}
-                    onClick={() => setTargets(targets.includes(x.id) ? targets.filter((t) => t !== x.id) : [...targets, x.id])}
-                  >
-                    {targets.includes(x.id) ? `✓ ${x.name}` : x.name}
-                  </Chip>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted">내 달력과 기록에만 남아요.</p>
-          )}
-        </div>
-
         {error ? <p className="text-sm text-red-500">{error}</p> : null}
         <div className="flex justify-end gap-2">
           <Button kind="outline" onClick={() => router.back()}>

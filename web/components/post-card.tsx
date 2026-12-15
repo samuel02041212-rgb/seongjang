@@ -93,7 +93,10 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
     <article className={full ? "" : "overflow-hidden rounded-md bg-surface"}>
       <header className="flex items-start gap-3 px-[22px] pt-[22px] sm:px-[26px]">
         <div className="min-w-0 flex-1">
-          {post.passageLabel ? <h2 className="feed-post-book-title font-display text-[20px] leading-snug text-ink">{post.passageLabel}</h2> : null}
+          {post.title || post.passageLabel ? (
+            <h2 className="feed-post-book-title font-display text-[20px] leading-snug text-ink">{post.title || post.passageLabel}</h2>
+          ) : null}
+          {!full && post.title && post.passageLabel ? <p className="feed-post-book-meta mt-1 text-xs font-medium text-muted">📖 {post.passageLabel}</p> : null}
           <Link href={`/users/${post.author.id}`} className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted hover:text-ink">
             <Avatar user={post.author} size={20} />
             <span className="truncate">

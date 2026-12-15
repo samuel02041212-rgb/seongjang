@@ -6,6 +6,7 @@ import { parseRef, refKey } from "@/lib/bible";
 import { prisma } from "@/lib/prisma";
 
 export const postSchema = z.object({
+  title: z.string().trim().max(100, "제목은 100자까지 쓸 수 있습니다.").default(""),
   body: z.string().max(10000, "글이 너무 깁니다.").default(""),
   passageRef: z.string().nullable().default(null),
   images: z
@@ -32,7 +33,7 @@ export async function postData(user: User, input: z.infer<typeof postSchema>) {
     communityIds = mine.map((m) => m.communityId);
   }
   return {
-    fields: { body, passageRef, visibility: input.visibility },
+    fields: { title: input.title, body, passageRef, visibility: input.visibility },
     images: input.images.map((img, order) => ({ ...img, order })),
     communityIds,
   };

@@ -56,6 +56,7 @@ export async function serializePosts(rows: PostRow[], viewerId: string) {
   return rows.map((p) => ({
     id: p.id,
     author: p.author,
+    title: p.title,
     body: p.body,
     passageRef: p.passageRef,
     passageLabel: labelOf(p.passageRef),

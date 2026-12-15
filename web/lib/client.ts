@@ -102,6 +102,7 @@ export type Author = { id: string; nickname: string | null; image: string | null
 export type Post = {
   id: string;
   author: Author;
+  title: string;
   body: string;
   passageRef: string | null;
   passageLabel: string | null;

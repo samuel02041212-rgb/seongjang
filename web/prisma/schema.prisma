@@ -207,6 +207,7 @@ model DailyPassage {
 model Post {
   id         String     @id @default(cuid())
   authorId   String
+  title      String     @default("")
   body       String     @default("")
   passageRef String?
   visibility Visibility @default(PUBLIC)
