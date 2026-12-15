@@ -67,7 +67,7 @@ export default function UserProfile() {
               </T>
               <T muted>{user.church}</T>
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={feed.loading ? <Loading /> : <Empty text={feed.error ?? '공개한 묵상이 없어요.'} />}
       />

@@ -5,7 +5,7 @@
 **기획서: `PLAN.md` — 모든 개발은 이 문서 기준.** (앱 메인)
 
 - `web/` — Next.js 16 App Router + React 19 + Prisma 7. 모든 API(`app/api`) + 웹 화면(`app/(auth)` 로그인·가입, `app/(site)` 로그인한 화면). 웹 화면은 클라이언트 컴포넌트가 같은 API를 쿠키로 호출(`lib/client.ts`의 `api()`, `components/session.tsx`)
-- `mobile/` — Expo 57 앱. `web` API를 `Authorization: Bearer <세션 토큰>`으로 호출
+- `mobile/` — Expo 58 앱. `web` API를 `Authorization: Bearer <세션 토큰>`으로 호출
 - `docker-compose.yml` — 로컬 Postgres
 
 ## 원칙 (최우선)
@@ -40,7 +40,7 @@ $env:Path = "D:\프로그램\node;D:\프로그램\Git\cmd;" + $env:Path
 
 ## mobile
 
-- Expo가 크게 바뀌었으므로 코드 작성 전 https://docs.expo.dev/versions/v57.0.0/ 확인
+- Expo가 크게 바뀌었으므로 코드 작성 전 https://docs.expo.dev/versions/v58.0.0/ 확인
 - 명령: `npx expo start`, `npx tsc --noEmit`
 - 개발 중엔 노트북 web(3000번)을 호출. 휴대폰 Expo Go는 노트북 IP를 자동으로 씀 (`lib/config.ts`)
 - 서버 호출은 `api()`(`lib/api.ts`), 로그인 상태는 `useSession()`(`components/session.tsx`)
