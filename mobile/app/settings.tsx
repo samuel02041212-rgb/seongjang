@@ -7,7 +7,7 @@ import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'reac
 import { useMe, useSession } from '@/components/session';
 import { Avatar, Button, Field, Row, Section, T } from '@/components/ui';
 import { api, errorText, type Author, type NotificationType } from '@/lib/api';
-import { useColors } from '@/lib/colors';
+import { setThemeMode, useColors, useThemeMode } from '@/lib/colors';
 import { CONTACT_EMAIL, WEB_URL } from '@/lib/config';
 import { bumpFeed } from '@/lib/use-feed';
 
@@ -25,6 +25,7 @@ const PROVIDER = { KAKAO: '카카오', APPLE: 'Apple', EMAIL: '이메일' } as c
 
 export default function Settings() {
   const c = useColors();
+  const themeMode = useThemeMode();
   const me = useMe();
   const { refresh, signOut } = useSession();
   const [nickname, setNickname] = useState(me.nickname ?? '');
@@ -199,6 +200,13 @@ export default function Settings() {
           <Row key={x.id} title={x.name} value={x.canManage ? '대표' : '나가기'} onPress={x.canManage ? undefined : () => leave(x.id, x.name)} />
         ))}
       <Row title="새 공동체 개설 신청 (웹)" onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/communities/apply`)} />
+
+      <Section title="화면 모드" />
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20 }}>
+        {chip('시스템 설정', themeMode === 'system', () => setThemeMode('system'))}
+        {chip('라이트', themeMode === 'light', () => setThemeMode('light'))}
+        {chip('다크', themeMode === 'dark', () => setThemeMode('dark'))}
+      </View>
 
       <Section title="알림" />
       {NOTIFY.map(([type, label]) => (

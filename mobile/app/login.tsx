@@ -1,17 +1,17 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, useColorScheme, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSession } from '@/components/session';
 import { Button, Field, T } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
-import { useColors } from '@/lib/colors';
+import { useColors, useDark } from '@/lib/colors';
 
 export default function Login() {
   const c = useColors();
-  const dark = useColorScheme() === 'dark';
+  const dark = useDark();
   const { signIn } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

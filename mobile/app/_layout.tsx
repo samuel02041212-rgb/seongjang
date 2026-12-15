@@ -1,8 +1,8 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/components/session';
+import { useDark } from '@/lib/colors';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -36,7 +36,7 @@ function Screens() {
 }
 
 export default function RootLayout() {
-  const dark = useColorScheme() === 'dark';
+  const dark = useDark();
   return (
     <SafeAreaProvider>
       <SessionProvider>
