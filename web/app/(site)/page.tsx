@@ -1,19 +1,17 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { PassageText } from "@/components/passage";
 import { PostCard } from "@/components/post-card";
-import { useMe, useSession } from "@/components/session";
+import { useSession } from "@/components/session";
 import { useFeed } from "@/components/use-feed";
 import { Empty, Loading } from "@/components/ui";
 import { api, type Community } from "@/lib/client";
 
 export default function Home() {
-  const me = useMe();
-  const { communityId, setCommunityId } = useSession();
+  const { communityId } = useSession();
   const [info, setInfo] = useState<Community | null>(null);
   const { posts, loading, error, sentinel } = useFeed(communityId ? `/api/communities/${communityId}/posts` : null);
 
@@ -28,27 +26,10 @@ export default function Home() {
     };
   }, [communityId]);
 
-  const switcher = (
-    <div className="flex flex-col gap-1">
-      {me.communities.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => setCommunityId(c.id)}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-left ${c.id === communityId ? "bg-accent-soft font-semibold" : "hover:bg-accent-soft/60"}`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {c.image ? <img src={c.image} alt="" className="size-8 rounded-lg object-cover" /> : <Image src="/logo.png" alt="" width={32} height={32} className="rounded-lg" />}
-          <span className="flex-1 truncate">{c.name}</span>
-          {c.id === me.mainCommunityId ? <span className="text-xs text-muted">메인</span> : null}
-        </button>
-      ))}
-      <p className="px-3 pt-2 text-xs text-muted">다른 공동체는 대표에게 받은 초대 링크로 가입할 수 있어요.</p>
-    </div>
-  );
+  const hasSide = !!(info?.todayPassage || info?.notice || info?.canManage);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className={`grid gap-6 ${hasSide ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
       <main className="mx-auto flex w-full max-w-[calc(36rem*1.3*0.95)] flex-col gap-7">
         {info?.todayPassage ? (
           <Link href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`} className="rounded-2xl bg-accent p-4 text-accent-foreground lg:hidden">
@@ -65,10 +46,8 @@ export default function Home() {
         <div ref={sentinel} />
       </main>
 
-      <aside className="hidden lg:block">
+      <aside className={hasSide ? "hidden lg:block" : "hidden"}>
         <div className="sticky top-22 flex max-h-[calc(100vh-6rem)] flex-col gap-4 overflow-y-auto pb-6">
-          <section className="rounded-2xl border border-line bg-surface p-2">{switcher}</section>
-
           {info?.todayPassage ? (
             <section className="rounded-2xl bg-accent-soft p-5">
               <p className="text-xs font-semibold text-muted">오늘의 본문</p>
