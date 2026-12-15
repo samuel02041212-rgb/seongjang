@@ -40,7 +40,7 @@ export default function Home() {
       {info?.todayPassage ? (
         <Pressable
           onPress={() => router.push(`/passage?ref=${encodeURIComponent(info.todayPassage!.ref)}`)}
-          style={{ margin: 12, marginBottom: 4, padding: 14, borderRadius: 14, backgroundColor: c.accent }}
+          style={{ margin: 12, marginBottom: 4, padding: 14, backgroundColor: c.accent }}
         >
           <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>오늘의 본문</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
