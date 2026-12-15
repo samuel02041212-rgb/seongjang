@@ -185,9 +185,7 @@ function CommunityPicker() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={c.image ?? "/logo.png"} alt="" className="size-7 rounded-lg object-cover" />
-              <span className="flex-1 truncate">{c.name}</span>
-              {c.id === me.mainCommunityId ? <span className="text-xs text-muted">메인</span> : null}
-            </button>
+              <span className="flex-1 truncate">{c.name}</span>            </button>
           ))}
           <Link href="/communities/apply" onClick={() => setOpen(false)} className="block border-t border-line px-3 py-2 text-xs text-muted hover:bg-accent-soft">
             + 새 공동체 개설 신청

@@ -160,7 +160,6 @@ export default function Home() {
                   />
                   <T bold={x.id === communityId} style={{ flex: 1 }}>
                     {x.name}
-                    {x.id === me.mainCommunityId ? '  ·  메인' : ''}
                   </T>
                   {x.id === communityId ? <T>✓</T> : null}
                 </Pressable>
