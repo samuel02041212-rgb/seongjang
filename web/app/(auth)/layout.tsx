@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <SessionProvider>
       <main className="square relative min-h-dvh overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
-          <Image src="/landing-bg.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
+          <Image src="/landing-winter.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
           <div className="absolute inset-0 bg-black/15" aria-hidden />
         </div>
         <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col items-center justify-center gap-10 px-5 py-12 lg:flex-row lg:gap-0">
@@ -19,7 +19,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <span className="font-display text-[29px] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] lg:text-[40px]">성경나눔장소</span>
           </div>
           <div className="w-full max-w-md lg:flex lg:w-1/2 lg:max-w-none lg:justify-center">
-            <div className="w-full max-w-md bg-surface p-8 shadow-2xl sm:p-10">{children}</div>
+            <div className="w-full max-w-md bg-surface p-8 shadow-2xl sm:p-10" style={{ borderRadius: 6 }}>{children}</div>
           </div>
         </div>
       </main>
