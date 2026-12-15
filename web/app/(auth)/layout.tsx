@@ -16,7 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="flex flex-col items-center gap-1 text-center text-white lg:w-1/2 lg:-translate-x-[160px]">
             {/* 로고 그림 아래 투명 여백을 줄여 글자와 붙인다 */}
             <Image src="/logo.png" alt="" width={200} height={200} priority className="-mb-[19px] size-[115px] object-contain drop-shadow-[0_6px_24px_rgba(0,0,0,0.25)] lg:-mb-[26px] lg:size-[166px]" />
-            <span className="font-display text-[29px] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] lg:text-[40px]">성경나눔장소</span>
+            <span className="font-display text-[23px] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] lg:text-[32px]">성경나눔장소</span>
           </div>
           <div className="w-full max-w-md lg:flex lg:w-1/2 lg:max-w-none lg:translate-x-[80px] lg:justify-center">
             <div className="w-full max-w-md bg-surface p-8 shadow-2xl sm:p-10" style={{ borderRadius: 6 }}>{children}</div>
