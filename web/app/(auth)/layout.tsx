@@ -7,7 +7,7 @@ import { SessionProvider } from "@/components/session";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
-      <main className="relative flex min-h-dvh items-start justify-center overflow-hidden px-4 pb-12 pt-[min(7rem,14vh)]">
+      <main className="square relative flex min-h-dvh items-start justify-center overflow-hidden px-4 pb-12 pt-[min(7rem,14vh)]">
         <div className="pointer-events-none absolute inset-0">
           <Image src="/login_background_img.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
           <div className="absolute inset-0 bg-black/20" aria-hidden />

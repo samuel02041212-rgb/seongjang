@@ -77,8 +77,8 @@ function UserLine({ u, children }: { u: AdminUser; children: React.ReactNode }) 
       <div className="min-w-0 flex-1">
         <p className="font-semibold">
           {u.nickname ?? "(프로필 미입력)"}
-          {u.role !== "USER" ? <span className="ml-2 rounded bg-accent-soft px-1.5 py-0.5 text-xs">{u.role === "ADMIN" ? "관리자" : "임원"}</span> : null}
-          {u.suspendedAt ? <span className="ml-2 rounded bg-red-500/10 px-1.5 py-0.5 text-xs text-red-500">정지</span> : null}
+          {u.role !== "USER" ? <span className="ml-2 rounded-sm bg-accent-soft px-1.5 py-0.5 text-xs">{u.role === "ADMIN" ? "관리자" : "임원"}</span> : null}
+          {u.suspendedAt ? <span className="ml-2 rounded-sm bg-red-500/10 px-1.5 py-0.5 text-xs text-red-500">정지</span> : null}
         </p>
         <p className="truncate text-sm text-muted">
           {[u.church, u.email ?? u.providers.join("·"), `가입 ${kstDay(u.createdAt)}`, `묵상 ${u.postCount}`, u.reportCount ? `신고 ${u.reportCount}` : ""]

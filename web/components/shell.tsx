@@ -286,7 +286,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
-    <div className="relative min-h-screen bg-bg pb-24 pt-[var(--app-header-height)] lg:pb-12">
+    <div className="square relative min-h-screen bg-bg pb-24 pt-[var(--app-header-height)] lg:pb-12">
       <header className="fixed inset-x-0 top-0 z-40 bg-surface/95 backdrop-blur-md">
         <div className="relative flex h-[var(--app-header-height)] w-full items-center justify-between gap-3 px-4 sm:px-6">
           <CommunityPicker />

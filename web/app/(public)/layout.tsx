@@ -6,7 +6,7 @@ import { CONTACT_EMAIL, OPERATOR, POLICY_DATE } from "@/lib/site";
 /** 로그인 없이 보는 정책 페이지 */
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
+    <div className="square mx-auto max-w-3xl px-5 py-10">
       <header className="mb-8 flex items-center gap-4">
         <Link href="/" className="flex items-center gap-2">
           <Image src="/logo.png" alt="" width={32} height={32} className="rounded-lg" />
