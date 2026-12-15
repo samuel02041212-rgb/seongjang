@@ -17,6 +17,10 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
       action?.onPress?.();
     } else if (window.confirm(text)) action?.onPress?.();
   };
+  // 스크롤바: 얇게, 위아래 화살표 없이
+  const style = document.createElement('style');
+  style.textContent = `::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-button{display:none}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.4);border-radius:3px}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.4) transparent}}`;
+  document.head.appendChild(style);
 }
 
 function Screens() {
