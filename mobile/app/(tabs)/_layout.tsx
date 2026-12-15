@@ -21,7 +21,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: '홈',
-          tabBarIcon: ({ focused }) => <MaterialCommunityIcons name={focused ? 'home' : 'home-outline'} size={24} color={focused ? c.tabIconSelected : c.tabIconDefault} />,
+          tabBarIcon: ({ focused }) => <MaterialCommunityIcons name={focused ? 'home' : 'home-outline'} size={28} color={focused ? c.tabIconSelected : c.tabIconDefault} />,
         }}
       />
       <Tabs.Screen
@@ -32,14 +32,14 @@ export default function TabLayout() {
             <View
               style={{
                 backgroundColor: c.accent,
-                width: 44,
-                height: 30,
-                borderRadius: 15,
+                width: 52,
+                height: 34,
+                borderRadius: 17,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <MaterialCommunityIcons name="plus" size={22} color={c.onAccent} />
+              <MaterialCommunityIcons name="plus" size={26} color={c.onAccent} />
             </View>
           ),
         }}
@@ -54,7 +54,7 @@ export default function TabLayout() {
         name="me"
         options={{
           title: '나',
-          tabBarIcon: ({ focused }) => <MaterialCommunityIcons name={focused ? 'account' : 'account-outline'} size={24} color={focused ? c.tabIconSelected : c.tabIconDefault} />,
+          tabBarIcon: ({ focused }) => <MaterialCommunityIcons name={focused ? 'account' : 'account-outline'} size={28} color={focused ? c.tabIconSelected : c.tabIconDefault} />,
         }}
       />
     </Tabs>
