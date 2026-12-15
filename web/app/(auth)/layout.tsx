@@ -1,11 +1,9 @@
 import Image from "next/image";
-import { Suspense } from "react";
 
-import { AuthStage } from "@/components/auth-stage";
 import { Scrollbar } from "@/components/scrollbar";
 import { SessionProvider } from "@/components/session";
 
-/** 첫 화면(랜딩) + 로그인·가입·프로필 입력: 하늘 배경 위에 로고와 상자 */
+/** 첫 화면(랜딩) + 로그인·가입·프로필 입력: 하늘 배경, 왼쪽 로고, 오른쪽 상자 */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
@@ -14,9 +12,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Image src="/landing-bg.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
           <div className="absolute inset-0 bg-black/15" aria-hidden />
         </div>
-        <Suspense>
-          <AuthStage>{children}</AuthStage>
-        </Suspense>
+        <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col items-center justify-center gap-10 px-5 py-12 lg:flex-row lg:gap-0">
+          <div className="flex flex-col items-center gap-5 text-center text-white lg:w-1/2">
+            <Image src="/logo.png" alt="" width={200} height={200} priority className="size-36 object-contain drop-shadow-[0_6px_24px_rgba(0,0,0,0.25)] lg:size-52" />
+            <span className="font-display text-5xl leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] lg:text-7xl">성경나눔장소</span>
+          </div>
+          <div className="w-full max-w-md lg:flex lg:w-1/2 lg:max-w-none lg:justify-center">
+            <div className="w-full max-w-md bg-surface p-8 shadow-2xl sm:p-10">{children}</div>
+          </div>
+        </div>
       </main>
       <Scrollbar />
     </SessionProvider>
