@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <SessionProvider>
       <main className="square relative min-h-dvh overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
-          <Image src="/landing-winter.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
+          <Image src="/landing-lake.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
           <div className="absolute inset-0 bg-black/15" aria-hidden />
         </div>
         <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col items-center justify-center gap-10 px-5 py-12 lg:flex-row lg:gap-0">
