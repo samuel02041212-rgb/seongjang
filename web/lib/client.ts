@@ -36,9 +36,9 @@ export function nextPath() {
 }
 
 /** 사진 1장 업로드 → 주소·크기. 긴 변을 1600px로 줄여 JPEG로 올린다. */
-export async function uploadImage(file: File) {
+export async function uploadImage(file: File, max = 1600) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -86,6 +86,7 @@ export type Me = {
   nickname: string | null;
   church: string | null;
   image: string | null;
+  bio: string | null;
   gender: "M" | "F" | null;
   birthDate: string | null;
   role: "USER" | "STAFF" | "ADMIN";
@@ -97,7 +98,10 @@ export type Me = {
   unreadCount: number;
 };
 
-export type Author = { id: string; nickname: string | null; image: string | null; church: string | null };
+export type Author = { id: string; nickname: string | null; image: string | null; church: string | null; bio?: string | null };
+
+/** 올해 통독 현황 (장 단위) */
+export type Reading = { year: number; ot: { read: number; total: number }; nt: { read: number; total: number } };
 
 export type Post = {
   id: string;

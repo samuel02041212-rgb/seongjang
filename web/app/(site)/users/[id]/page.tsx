@@ -37,6 +37,7 @@ export default function UserProfile({ params }: { params: Promise<{ id: string }
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold">{user.nickname}</p>
             <p className="truncate text-muted">{user.church}</p>
+            {user.bio ? <p className="mt-1 text-sm">{user.bio}</p> : null}
           </div>
           {id !== me.id ? (
             <Menu

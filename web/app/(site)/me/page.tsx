@@ -4,11 +4,25 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { PostCard } from "@/components/post-card";
+import { FEED_EVENT } from "@/components/post-modal";
 import { useMe } from "@/components/session";
 import { Avatar, Empty, Loading } from "@/components/ui";
-import { api, kstDay, todayKst, type Post } from "@/lib/client";
+import { api, kstDay, todayKst, type Post, type Reading } from "@/lib/client";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+function Bar({ label, read, total }: { label: string; read: number; total: number }) {
+  const pct = read ? Math.max(1, Math.round((read / total) * 100)) : 0;
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="w-7 text-muted">{label}</span>
+      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+        <span className="block h-full bg-accent" style={{ width: `${pct}%` }} />
+      </span>
+      <span className="w-9 text-right text-muted">{pct}%</span>
+    </div>
+  );
+}
 
 function shift(month: string, by: number) {
   const [y, m] = month.split("-").map(Number);
@@ -22,16 +36,28 @@ export default function MePage() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [day, setDay] = useState<string | null>(null);
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [version, setVersion] = useState(0);
+
+  // 팝업에서 글을 지우거나 반응이 바뀌면 다시 받는다.
+  useEffect(() => {
+    const on = () => setVersion((v) => v + 1);
+    window.addEventListener(FEED_EVENT, on);
+    return () => window.removeEventListener(FEED_EVENT, on);
+  }, []);
 
   useEffect(() => {
     let alive = true;
     api<{ posts: Post[] }>(`/api/me/posts?month=${month}`)
       .then((r) => alive && setPosts(r.posts))
       .catch(() => alive && setPosts([]));
+    api<Reading>("/api/me/reading")
+      .then((r) => alive && setReading(r))
+      .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [month]);
+  }, [month, version]);
 
   const count: Record<string, number> = {};
   for (const p of posts ?? []) count[kstDay(p.createdAt)] = (count[kstDay(p.createdAt)] ?? 0) + 1;
@@ -56,11 +82,26 @@ export default function MePage() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold">{me.nickname}</p>
             <p className="truncate text-muted">{me.church}</p>
+            {me.bio ? <p className="mt-0.5 text-sm">{me.bio}</p> : null}
           </div>
           <Link href="/settings" aria-label="설정" className="text-2xl">
             ⚙️
           </Link>
         </div>
+
+        {reading ? (
+          <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-bold">{reading.year} 통독</h2>
+              <span className="text-sm text-muted">
+                {(reading.ot.read + reading.nt.read).toLocaleString()} / {(reading.ot.total + reading.nt.total).toLocaleString()}장
+              </span>
+            </div>
+            <Bar label="구약" {...reading.ot} />
+            <Bar label="신약" {...reading.nt} />
+            <p className="text-xs text-muted">묵상한 본문의 장이 채워져요. 1월 1일에 새로 시작해요.</p>
+          </section>
+        ) : null}
 
         <section className="rounded-2xl border border-line bg-surface p-4">
           <div className="mb-3 flex items-center justify-between">

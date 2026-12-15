@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { FEED_EVENT } from "@/components/post-modal";
 import { api, errorText, type Page, type Post } from "@/lib/client";
 
 /** 커서로 이어 불러오는 글 목록. path가 null이면 아무것도 안 한다. */
@@ -42,6 +43,17 @@ export function useFeed(path: string | null) {
 
   useEffect(() => {
     void reload();
+  }, [reload]);
+
+  // 팝업에서 글이 바뀌거나 지워지면 목록에 반영
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ id: string; post: Post | null } | undefined>).detail;
+      if (!d) return void reload();
+      setPosts((ps) => (d.post ? ps.map((p) => (p.id === d.id ? d.post! : p)) : ps.filter((p) => p.id !== d.id)));
+    };
+    window.addEventListener(FEED_EVENT, on);
+    return () => window.removeEventListener(FEED_EVENT, on);
   }, [reload]);
 
   // 목록 끝(sentinel을 붙인 요소)이 보이면 다음 페이지

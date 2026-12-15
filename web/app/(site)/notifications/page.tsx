@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { openPost } from "@/components/post-modal";
 import { useSession } from "@/components/session";
 import { Avatar, Empty, Loading } from "@/components/ui";
 import { api, errorText, timeAgo, type Author, type NotificationType } from "@/lib/client";
@@ -54,7 +55,7 @@ export default function Notifications() {
   }, [refresh]);
 
   async function open(n: Item) {
-    if (n.postId) return router.push(`/posts/${n.postId}`);
+    if (n.postId) return openPost(n.postId);
     if (!n.community) return;
     if (n.type === "JOIN_REQUEST" || n.type === "COMMUNITY_APPROVED") return router.push(`/communities/${n.community.id}/manage`);
     // 가입 승인: 그 공동체 홈으로. 메인으로 할지 묻는다.

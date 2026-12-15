@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PassageChip } from "@/components/passage";
+import { PhotoViewer } from "@/components/photo-viewer";
+import { openPost } from "@/components/post-modal";
 import { Avatar, Menu } from "@/components/ui";
 import { api, errorText, timeAgo, type Post } from "@/lib/client";
 
@@ -12,31 +13,49 @@ type Reactions = Pick<Post, "likeCount" | "liked" | "bookmarked">;
 
 function Photos({ images }: { images: Post["images"] }) {
   const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
   const first = images[0];
   // 세로 4:5 ~ 가로 1.91:1 사이로 맞춘다.
   const ratio = Math.min(Math.max(first.width / first.height, 0.8), 1.91);
-  const go = (e: React.MouseEvent, d: number) => {
+  const stop = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+  };
+  const go = (e: React.MouseEvent, d: number) => {
+    stop(e);
     setIndex((i) => (i + d + images.length) % images.length);
   };
+  const arrow = "absolute top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-2.5 py-1 text-white hover:bg-black/60";
   return (
-    <div className="relative overflow-hidden bg-black/5" style={{ aspectRatio: ratio }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={images[index].url} alt="" className="size-full object-cover" />
+    <div onClick={stop}>
+      <div className="relative cursor-zoom-in overflow-hidden bg-black/5" style={{ aspectRatio: ratio }} onClick={() => setOpen(true)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={images[index].url} alt="" className="size-full object-cover" />
+        {images.length > 1 ? (
+          <>
+            <button type="button" aria-label="이전 사진" onClick={(e) => go(e, -1)} className={`${arrow} left-2`}>
+              ‹
+            </button>
+            <button type="button" aria-label="다음 사진" onClick={(e) => go(e, 1)} className={`${arrow} right-2`}>
+              ›
+            </button>
+          </>
+        ) : null}
+      </div>
       {images.length > 1 ? (
-        <>
-          <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2 py-0.5 text-xs text-white">
-            {index + 1}/{images.length}
-          </span>
-          <button type="button" aria-label="이전 사진" onClick={(e) => go(e, -1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-2.5 py-1 text-white hover:bg-black/60">
-            ‹
-          </button>
-          <button type="button" aria-label="다음 사진" onClick={(e) => go(e, 1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-2.5 py-1 text-white hover:bg-black/60">
-            ›
-          </button>
-        </>
+        <div className="flex justify-center gap-1.5 pt-2.5">
+          {images.map((img, i) => (
+            <button
+              key={img.url}
+              type="button"
+              aria-label={`${i + 1}번째 사진`}
+              onClick={() => setIndex(i)}
+              className={`size-1.5 rounded-full ${i === index ? "bg-ink" : "bg-line"}`}
+            />
+          ))}
+        </div>
       ) : null}
+      {open ? <PhotoViewer images={images} start={index} onClose={() => setOpen(false)} /> : null}
     </div>
   );
 }
@@ -72,8 +91,13 @@ type MenuItem = { label: string; onClick: () => void; danger?: boolean };
 
 /** 묵상 카드. full이면 글 상세(글 전체, 누르기 없음) */
 export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean; menu?: MenuItem[] }) {
-  const router = useRouter();
   const [r, setR] = useState<Reactions>(post);
+  // 팝업에서 바뀐 글이 들어오면 반응 수를 맞춘다.
+  const [seen, setSeen] = useState(post);
+  if (seen !== post) {
+    setSeen(post);
+    setR(post);
+  }
 
   async function toggle(type: "like" | "bookmark") {
     const on = type === "like" ? !r.liked : !r.bookmarked;
@@ -91,7 +115,7 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
     }
   }
 
-  const href = `/posts/${post.id}`;
+  const open = () => openPost(post.id);
   const meta = [post.author.church, timeAgo(post.createdAt), post.edited ? "수정됨" : null, post.visibility === "PRIVATE" ? "🔒 나만 보기" : null]
     .filter(Boolean)
     .join(" · ");
@@ -104,7 +128,7 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
             <h2 className="feed-post-book-title font-display text-[20px] leading-snug text-ink">{post.title || post.passageLabel}</h2>
           ) : null}
           {!full && post.title && post.passageLabel ? <p className="feed-post-book-meta mt-1 text-xs font-medium text-muted">📖 {post.passageLabel}</p> : null}
-          <Link href={`/users/${post.author.id}`} className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted hover:text-ink">
+          <Link href={`/users/${post.author.id}`} onClick={() => openPost(null)} className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted hover:text-ink">
             <Avatar user={post.author} size={20} />
             <span className="truncate">
               <span className="font-medium text-ink">{post.author.nickname}</span> · {meta}
@@ -115,7 +139,7 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
       </header>
 
       <div
-        onClick={full ? undefined : () => router.push(href)}
+        onClick={full ? undefined : open}
         className={full ? "" : "cursor-pointer"}
         role={full ? undefined : "link"}
       >
@@ -138,7 +162,7 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
 
       <footer className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
         <ReactionButton icon="heart" label="좋아요" count={r.likeCount} active={r.liked} onClick={() => void toggle("like")} />
-        {!full ? <ReactionButton icon="comment" label="댓글" count={post.commentCount} active={post.commented} onClick={() => router.push(href)} /> : null}
+        {!full ? <ReactionButton icon="comment" label="댓글" count={post.commentCount} active={post.commented} onClick={open} /> : null}
         <span className="flex-1" />
         <ReactionButton icon="bookmark" label="북마크" active={r.bookmarked} onClick={() => void toggle("bookmark")} />
       </footer>

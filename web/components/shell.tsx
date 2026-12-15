@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { PostModal } from "@/components/post-modal";
 import { Scrollbar } from "@/components/scrollbar";
 import { useSession } from "@/components/session";
 import { Loading } from "@/components/ui";
@@ -323,6 +324,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <main className="mx-auto w-full max-w-6xl px-3 pt-[15px] sm:px-4 lg:pl-20">{children}</main>
+      <PostModal />
       <Scrollbar />
     </div>
   );

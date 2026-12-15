@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 
 import { PassageText } from "@/components/passage";
+import { openPost } from "@/components/post-modal";
 import { useMe, useSession } from "@/components/session";
 import { Button, Chip, Field } from "@/components/ui";
 import { api, errorText, uploadImage, type Community, type Passage, type Post } from "@/lib/client";
@@ -124,7 +125,8 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
         communityIds: isPublic ? targets : [],
       };
       const saved = await api<Post>(edit ? `/api/posts/${edit}` : "/api/posts", edit ? "PUT" : "POST", data);
-      router.replace(`/posts/${saved.id}`);
+      router.replace("/");
+      openPost(saved.id);
     } catch (e) {
       setError(errorText(e));
       setSaving(false);

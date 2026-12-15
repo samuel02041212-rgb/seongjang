@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useMe, useSession } from "@/components/session";
 import { Avatar, Button, Chip, Field, Section } from "@/components/ui";
-import { api, errorText, type Author, type NotificationType } from "@/lib/client";
+import { api, errorText, uploadImage, type Author, type NotificationType } from "@/lib/client";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 const NOTIFY: [NotificationType, string][] = [
@@ -24,6 +24,8 @@ export default function Settings() {
   const { refresh, signOut } = useSession();
   const [nickname, setNickname] = useState(me.nickname ?? "");
   const [church, setChurch] = useState(me.church ?? "");
+  const [bio, setBio] = useState(me.bio ?? "");
+  const [uploading, setUploading] = useState(false);
   const [gender, setGender] = useState(me.gender);
   const [birthDate, setBirthDate] = useState(me.birthDate ?? "");
   const [saved, setSaved] = useState("");
@@ -48,6 +50,21 @@ export default function Settings() {
       if (done) setSaved(done);
     } catch (e) {
       alert(errorText(e));
+    }
+  }
+
+  async function changePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { url } = await uploadImage(file, 512);
+      await patch({ image: url });
+    } catch (err) {
+      alert(errorText(err));
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -109,14 +126,30 @@ export default function Settings() {
 
       <Section title="프로필">
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <Avatar user={me} size={48} />
-            <span className="text-sm text-muted">프로필 사진은 앱에서 바꿀 수 있어요.</span>
+          <div className="flex items-center gap-4">
+            <label className={`relative cursor-pointer ${uploading ? "opacity-50" : ""}`} aria-label="프로필 사진 바꾸기">
+              <Avatar user={me} size={72} />
+              <span className="absolute bottom-0 right-0 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-ink text-surface">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z" />
+                </svg>
+              </span>
+              <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => void changePhoto(e)} />
+            </label>
+            <div className="flex flex-col items-start gap-1 text-sm">
+              <span className="text-muted">사진을 눌러 바꿀 수 있어요.</span>
+              {me.image ? (
+                <button type="button" onClick={() => void patch({ image: null })} className="text-muted underline hover:text-ink">
+                  사진 삭제
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="닉네임" maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} />
             <Field label="출석 교회" maxLength={40} value={church} onChange={(e) => setChurch(e.target.value)} />
           </div>
+          <Field label="한 줄 소개 (선택)" maxLength={60} placeholder="예) 매일 말씀 한 장" value={bio} onChange={(e) => setBio(e.target.value)} />
           <div className="flex flex-col gap-1.5">
             <span className="text-sm text-muted">성별 (선택)</span>
             <div className="flex gap-2">
@@ -133,7 +166,7 @@ export default function Settings() {
           </div>
           <Field label="생년월일 (선택)" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className="sm:max-w-60" />
           <div className="flex items-center gap-3">
-            <Button onClick={() => void patch({ nickname, church, gender, birthDate: birthDate || null }, "저장했어요.")}>프로필 저장</Button>
+            <Button onClick={() => void patch({ nickname, church, bio, gender, birthDate: birthDate || null }, "저장했어요.")}>프로필 저장</Button>
             {saved ? <span className="text-sm text-muted">{saved}</span> : null}
           </div>
         </div>
