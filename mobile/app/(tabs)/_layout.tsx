@@ -15,6 +15,7 @@ export default function TabLayout() {
         tabBarInactiveTintColor: c.tabIconDefault,
         tabBarStyle: { backgroundColor: c.background, borderTopColor: c.line },
         tabBarShowLabel: false,
+        tabBarItemStyle: { paddingTop: 8 },
       }}
     >
       <Tabs.Screen
