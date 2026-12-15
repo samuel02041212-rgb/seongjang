@@ -67,10 +67,8 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgb(128 128 128 / 0.4) padding-box;
-  border-radius: 3px / 93px; /* 보이는 끝을 둥글게 */
-  border-block: 90px solid transparent; /* 보이는 길이를 짧게 */
-  min-height: 220px;
+  background: rgb(128 128 128 / 0.4);
+  border-radius: 3px;
 }
 @supports not selector(::-webkit-scrollbar) {
   * {
