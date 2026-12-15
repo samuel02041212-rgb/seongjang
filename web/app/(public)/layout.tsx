@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { Scrollbar } from "@/components/scrollbar";
 import { CONTACT_EMAIL, OPERATOR, POLICY_DATE } from "@/lib/site";
 
 /** 로그인 없이 보는 정책 페이지 */
@@ -25,6 +26,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <p>문의: {CONTACT_EMAIL || "준비 중"}</p>
         <p>시행일: {POLICY_DATE}</p>
       </footer>
+      <Scrollbar />
     </div>
   );
 }

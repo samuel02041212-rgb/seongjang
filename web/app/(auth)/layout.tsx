@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { Scrollbar } from "@/components/scrollbar";
 import { SessionProvider } from "@/components/session";
 
 /** 로그인·가입·프로필 입력: 숲 배경 위 카드 하나 (예전 로그인 화면) */
@@ -22,6 +23,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {children}
         </div>
       </main>
+      <Scrollbar />
     </SessionProvider>
   );
 }

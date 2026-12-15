@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { Scrollbar } from "@/components/scrollbar";
 import { useSession } from "@/components/session";
 import { Loading } from "@/components/ui";
 
@@ -287,7 +288,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="square relative min-h-screen bg-bg pb-24 pt-[var(--app-header-height)] lg:pb-12">
-      <header className="fixed inset-x-0 top-0 z-40 bg-surface/95 backdrop-blur-md">
+      <header data-scroll-top className="fixed inset-x-0 top-0 z-40 bg-surface/95 backdrop-blur-md">
         <div className="relative flex h-[var(--app-header-height)] w-full items-center justify-between gap-3 px-4 sm:px-6">
           <CommunityPicker />
           <HeaderClock />
@@ -313,7 +314,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <MoreMenu />
       </aside>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-surface/95 px-2 py-1.5 backdrop-blur-md lg:hidden">
+      <nav data-scroll-bottom className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-surface/95 px-2 py-1.5 backdrop-blur-md lg:hidden">
         {nav.slice(0, 5).map((n) => (
           <Link key={n.href} href={n.href} aria-label={n.label} className={`${navBtn} ${active(n.href) ? "text-accent" : "text-ink"}`}>
             {n.icon}
@@ -324,6 +325,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <main className="mx-auto w-full max-w-6xl px-3 pt-[15px] sm:px-4 lg:pl-20">{children}</main>
+      <Scrollbar />
     </div>
   );
 }
