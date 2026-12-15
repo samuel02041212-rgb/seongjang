@@ -1,4 +1,5 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Alert, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -22,6 +23,12 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 
 function Screens() {
   const { ready, me } = useSession();
+  const pathname = usePathname();
+  const router = useRouter();
+  // 로그아웃하면 가입 화면이 아니라 로그인 화면으로
+  useEffect(() => {
+    if (ready && !me && pathname !== '/login' && pathname !== '/email') router.replace('/login');
+  }, [ready, me, pathname, router]);
   if (!ready) return null;
   const done = !!me?.profileDone;
   return (
