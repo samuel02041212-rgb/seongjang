@@ -1,10 +1,23 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { Alert, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/components/session';
 import { useDark } from '@/lib/colors';
 
 export { ErrorBoundary } from 'expo-router';
+
+// 브라우저 미리보기에는 Alert가 없어 안내·확인 창이 안 뜬다. 브라우저 창으로 대신 띄운다.
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  Alert.alert = (title, message, buttons) => {
+    const text = [title, message].filter(Boolean).join('\n\n');
+    const action = buttons?.find((b) => b.style !== 'cancel');
+    if (!buttons || buttons.length < 2) {
+      window.alert(text);
+      action?.onPress?.();
+    } else if (window.confirm(text)) action?.onPress?.();
+  };
+}
 
 function Screens() {
   const { ready, me } = useSession();

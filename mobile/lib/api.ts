@@ -141,6 +141,7 @@ export type Passage = { ref: string; label: string; verses: Verse[] };
 /** 사진 1장 업로드 → 주소 */
 export async function uploadImage(uri: string) {
   const form = new FormData();
-  form.append('file', { uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+  if (web) form.append('file', await (await fetch(uri)).blob(), 'photo.jpg'); // 브라우저 미리보기
+  else form.append('file', { uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
   return (await api<{ url: string }>('/api/uploads', 'POST', form)).url;
 }
