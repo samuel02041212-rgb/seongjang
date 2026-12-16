@@ -68,6 +68,17 @@ const ListIcon = () => (
     <path d="M4 6h.01M4 12h.01M4 18h.01" strokeWidth={2.4} />
   </svg>
 );
+const FolderIcon = () => (
+  <svg {...icon}>
+    <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" />
+  </svg>
+);
+const ChatIcon = () => (
+  <svg {...icon}>
+    <path d="M4 5h16v11H9l-5 4z" />
+    <path d="M8 9.5h8M8 12.5h5" />
+  </svg>
+);
 const LoungeIcon = () => (
   <svg {...icon}>
     <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
@@ -227,10 +238,17 @@ export const LOUNGE = [
     ],
   },
   { href: "/lounge/rec", label: "레크레이션", tabs: [] },
-  { href: "/lounge/library", label: "자료실", tabs: [] },
+  {
+    href: "/lounge/community",
+    label: "커뮤니티",
+    tabs: [
+      { href: "/lounge/community/library", label: "자료실", icon: <FolderIcon /> },
+      { href: "/lounge/community/board", label: "게시판", icon: <ChatIcon /> },
+    ],
+  },
 ];
 
-/** 라운지: 로고를 누르면 말씀 연구·레크레이션·자료실 바꾸기 */
+/** 라운지: 로고를 누르면 말씀 연구·레크레이션·커뮤니티 바꾸기 */
 function LoungePicker() {
   const router = useRouter();
   const pathname = usePathname();

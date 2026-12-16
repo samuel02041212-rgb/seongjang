@@ -89,6 +89,8 @@ model User {
   blockedBy     Block[]                @relation("Blocked")
   resources     Resource[]
   studyNotes    StudyNote[]
+  boardPosts    BoardPost[]
+  boardComments BoardComment[]
   passages      DailyPassage[]
 }
 
@@ -284,6 +286,39 @@ model StudyNote {
   @@index([userId, updatedAt])
 }
 
+/// 라운지 커뮤니티 게시판 (전체 회원 공통). category: 자유·질문·나눔 또는 없음
+model BoardPost {
+  id        String    @id @default(cuid())
+  authorId  String
+  category  String?
+  title     String
+  body      String
+  images    String[]
+  hiddenAt  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  author   User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments BoardComment[]
+  reports  Report[]
+
+  @@index([createdAt])
+}
+
+model BoardComment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  post    BoardPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reports Report[]
+
+  @@index([postId, createdAt])
+}
+
 /// 라운지 자료실: 임원·관리자가 올리는 링크
 model Resource {
   id          String   @id @default(cuid())
@@ -370,20 +405,24 @@ model PushToken {
 }
 
 model Report {
-  id           String       @id @default(cuid())
-  reporterId   String
-  postId       String?
-  commentId    String?
-  targetUserId String?
-  reason       String
-  status       ReportStatus @default(PENDING)
-  createdAt    DateTime     @default(now())
-  handledAt    DateTime?
+  id             String       @id @default(cuid())
+  reporterId     String
+  postId         String?
+  commentId      String?
+  targetUserId   String?
+  boardPostId    String?
+  boardCommentId String?
+  reason         String
+  status         ReportStatus @default(PENDING)
+  createdAt      DateTime     @default(now())
+  handledAt      DateTime?
 
-  reporter   User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  post       Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
-  comment    Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
-  targetUser User?    @relation("ReportedUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  reporter     User          @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  post         Post?         @relation(fields: [postId], references: [id], onDelete: SetNull)
+  comment      Comment?      @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  targetUser   User?         @relation("ReportedUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  boardPost    BoardPost?    @relation(fields: [boardPostId], references: [id], onDelete: SetNull)
+  boardComment BoardComment? @relation(fields: [boardCommentId], references: [id], onDelete: SetNull)
 }
 
 model Block {

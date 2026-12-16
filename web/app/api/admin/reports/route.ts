@@ -14,6 +14,8 @@ export const GET = handler(async (req) => {
       targetUser: { select: { ...authorSelect, suspendedAt: true } },
       post: { select: { id: true, body: true, hiddenAt: true, author: { select: authorSelect } } },
       comment: { select: { id: true, body: true, postId: true, author: { select: authorSelect } } },
+      boardPost: { select: { id: true, title: true, body: true, hiddenAt: true, author: { select: authorSelect } } },
+      boardComment: { select: { id: true, body: true, postId: true, author: { select: authorSelect } } },
     },
   });
   return { reports };

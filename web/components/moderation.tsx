@@ -7,7 +7,7 @@ import { api, errorText } from "@/lib/client";
 
 const REASONS = ["스팸·광고", "욕설·비방", "음란·선정적인 내용", "이단·사이비 홍보", "기타"];
 
-type Target = { postId?: string; commentId?: string; userId?: string };
+type Target = { postId?: string; commentId?: string; userId?: string; boardPostId?: string; boardCommentId?: string };
 
 /** 신고·차단. 반환된 dialog를 화면에 함께 그린다. */
 export function useModeration() {

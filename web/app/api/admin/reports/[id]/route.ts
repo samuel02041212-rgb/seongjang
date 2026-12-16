@@ -29,6 +29,12 @@ export const POST = handler(async (req, { id }) => {
   } else if (report.commentId) {
     await prisma.report.updateMany({ where: { commentId: report.commentId, status: "PENDING" }, data: { ...handled, status: "RESOLVED" } });
     await prisma.comment.delete({ where: { id: report.commentId } });
+  } else if (report.boardPostId) {
+    await prisma.report.updateMany({ where: { boardPostId: report.boardPostId, status: "PENDING" }, data: { ...handled, status: "RESOLVED" } });
+    await prisma.boardPost.update({ where: { id: report.boardPostId }, data: { hiddenAt: new Date() } });
+  } else if (report.boardCommentId) {
+    await prisma.report.updateMany({ where: { boardCommentId: report.boardCommentId, status: "PENDING" }, data: { ...handled, status: "RESOLVED" } });
+    await prisma.boardComment.delete({ where: { id: report.boardCommentId } });
   } else {
     fail(400, "사용자 신고는 정지 후 '처리함'으로 닫아 주세요.");
   }

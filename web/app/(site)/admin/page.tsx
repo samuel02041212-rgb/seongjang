@@ -32,7 +32,20 @@ type Report = {
   targetUser: (Author & { suspendedAt: string | null }) | null;
   post: { id: string; body: string; hiddenAt: string | null; author: Author } | null;
   comment: { id: string; body: string; postId: string; author: Author } | null;
+  boardPost: { id: string; title: string; body: string; hiddenAt: string | null; author: Author } | null;
+  boardComment: { id: string; body: string; postId: string; author: Author } | null;
 };
+
+/** 신고된 글·댓글을 한 모양으로 */
+function reported(r: Report) {
+  if (r.post) return { kind: "글", text: r.post.body || "(사진만 있는 글)", author: r.post.author, href: `/posts/${r.post.id}`, remove: "글 숨기기" };
+  if (r.comment) return { kind: "댓글", text: r.comment.body, author: r.comment.author, href: `/posts/${r.comment.postId}`, remove: "댓글 삭제" };
+  if (r.boardPost)
+    return { kind: "게시판 글", text: `${r.boardPost.title}\n${r.boardPost.body}`, author: r.boardPost.author, href: `/lounge/community/board?post=${r.boardPost.id}`, remove: "글 숨기기" };
+  if (r.boardComment)
+    return { kind: "게시판 댓글", text: r.boardComment.body, author: r.boardComment.author, href: `/lounge/community/board?post=${r.boardComment.postId}`, remove: "댓글 삭제" };
+  return null;
+}
 type Application = { id: string; name: string; description: string; reason: string; createdAt: string; user: Author };
 type AdminCommunity = { id: string; name: string; isDefault: boolean; leader: Author | null; memberCount: number; postCount: number; createdAt: string };
 
@@ -141,31 +154,32 @@ function Reports() {
       error={error}
       empty="처리할 신고가 없어요."
       render={(r) => {
-        const author = r.post?.author ?? r.comment?.author ?? r.targetUser;
+        const target = reported(r);
+        const author = target?.author ?? r.targetUser;
         return (
           <div key={r.id} className="flex flex-col gap-2 p-4">
             <p className="text-sm text-muted">
-              {kstDay(r.createdAt)} · {r.reporter.nickname}님이 {r.post ? "글" : r.comment ? "댓글" : "사용자"}을 신고 · 사유: <b className="text-ink">{r.reason}</b>
+              {kstDay(r.createdAt)} · {r.reporter.nickname}님이 {target?.kind ?? "사용자"}을 신고 · 사유: <b className="text-ink">{r.reason}</b>
             </p>
             <div className="rounded-xl bg-accent-soft/60 p-3">
               {author ? <p className="mb-1 text-sm font-semibold">{author.nickname}</p> : null}
-              {r.post || r.comment ? (
-                <p className="line-clamp-4 whitespace-pre-wrap text-sm">{r.post?.body || r.comment?.body || "(사진만 있는 글)"}</p>
+              {target ? (
+                <p className="line-clamp-4 whitespace-pre-wrap text-sm">{target.text}</p>
               ) : r.targetUser ? (
                 <p className="text-sm text-muted">{r.targetUser.church}</p>
               ) : (
                 <p className="text-sm text-muted">이미 삭제된 대상이에요.</p>
               )}
-              {r.post || r.comment ? (
-                <Link href={`/posts/${r.post?.id ?? r.comment?.postId}`} target="_blank" className="mt-1 inline-block text-sm font-semibold">
+              {target ? (
+                <Link href={target.href} target="_blank" className="mt-1 inline-block text-sm font-semibold">
                   원문 보기 ↗
                 </Link>
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              {r.post || r.comment ? (
-                <Button kind="danger" onClick={() => void act(r, "remove", r.post ? "이 글을 숨길까요?" : "이 댓글을 지울까요?")}>
-                  {r.post ? "글 숨기기" : "댓글 삭제"}
+              {target ? (
+                <Button kind="danger" onClick={() => void act(r, "remove", `이 ${target.kind}을 ${target.remove.endsWith("숨기기") ? "숨길" : "지울"}까요?`)}>
+                  {target.remove}
                 </Button>
               ) : null}
               {author && !("suspendedAt" in author && author.suspendedAt) ? (
