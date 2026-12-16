@@ -27,5 +27,19 @@ export async function requireManager(user: User, communityId: string) {
   return c;
 }
 
+/** 회원 삭제(탈퇴·관리자 삭제): 글·댓글·반응도 지워진다. 대표인 공동체는 가장 오래된 멤버에게 넘긴다. */
+export async function deleteUser(userId: string) {
+  const leading = await prisma.community.findMany({ where: { leaderId: userId } });
+  for (const c of leading) {
+    const next = await prisma.membership.findFirst({
+      where: { communityId: c.id, userId: { not: userId } },
+      orderBy: { joinedAt: "asc" },
+    });
+    if (next) await prisma.community.update({ where: { id: c.id }, data: { leaderId: next.userId } });
+    else await prisma.community.delete({ where: { id: c.id } });
+  }
+  await prisma.user.delete({ where: { id: userId } });
+}
+
 export const canManage = (user: User, c: { isDefault: boolean; leaderId: string | null }) =>
   c.isDefault ? user.role !== "USER" : c.leaderId === user.id;

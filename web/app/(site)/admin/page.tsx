@@ -318,6 +318,17 @@ function Users() {
                     정지
                   </Button>
                 )}
+                <Button
+                  kind="danger"
+                  onClick={() =>
+                    void run(
+                      () => api(`/api/admin/users/${u.id}`, "DELETE"),
+                      `${u.nickname ?? "이 사용자"}님을 삭제할까요?\n글·댓글·반응이 모두 지워지고 되돌릴 수 없어요.`,
+                    )
+                  }
+                >
+                  삭제
+                </Button>
               </>
             )}
           </UserLine>

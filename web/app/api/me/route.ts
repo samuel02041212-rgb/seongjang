@@ -3,7 +3,7 @@ import { z } from "zod";
 import { NotificationType } from "@/app/generated/prisma/enums";
 import { body, fail, handler } from "@/lib/api";
 import { profileDone, requireUser } from "@/lib/auth";
-import { canManage } from "@/lib/communities";
+import { canManage, deleteUser } from "@/lib/communities";
 import { dateOnly } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
@@ -81,14 +81,5 @@ export const PATCH = handler(async (req) => {
 /** 회원 탈퇴: 글·댓글·반응을 모두 지운다. 대표인 공동체는 가장 오래된 멤버에게 넘긴다. */
 export const DELETE = handler(async (req) => {
   const user = await requireUser(req, true);
-  const leading = await prisma.community.findMany({ where: { leaderId: user.id } });
-  for (const c of leading) {
-    const next = await prisma.membership.findFirst({
-      where: { communityId: c.id, userId: { not: user.id } },
-      orderBy: { joinedAt: "asc" },
-    });
-    if (next) await prisma.community.update({ where: { id: c.id }, data: { leaderId: next.userId } });
-    else await prisma.community.delete({ where: { id: c.id } });
-  }
-  await prisma.user.delete({ where: { id: user.id } });
+  await deleteUser(user.id);
 });
