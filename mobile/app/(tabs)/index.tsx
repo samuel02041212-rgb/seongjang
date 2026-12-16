@@ -157,7 +157,7 @@ export default function Home() {
             style={{ width: 32, height: 32, borderRadius: 8 }}
           />
           <T size={18} bold numberOfLines={1}>
-            {current?.name ?? '성장'} ▾
+            {current?.name ?? '성경나눔장소'} ▾
           </T>
         </Pressable>
         <Pressable onPress={() => router.push('/notifications')} hitSlop={10}>

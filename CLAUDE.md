@@ -34,7 +34,7 @@ $env:Path = "D:\프로그램\node;D:\프로그램\Git\cmd;" + $env:Path
 - 인증: 자체 세션(`Session` 테이블, 토큰은 해시로 저장). `requireUser(req)`(`lib/auth.ts`)가 쿠키와 Bearer를 둘 다 처리하고 프로필·정지 여부도 확인
 - 로그인: Apple(앱의 identityToken 검증), 이메일+인증번호. 카카오는 보류(커밋 "Remove Kakao login for now"를 되돌리면 복구)
 - 성경 구절은 `lib/bible.ts`(`parseRef`, 저장 형태 `롬8:28-30`). 본문은 개역한글 `public/bible/krv.json`
-- 기본 공동체 성장의 id는 `seongjang` (마이그레이션에서 생성)
+- 기본 공동체 "성경나눔장소"의 id는 `seongjang` (마이그레이션에서 생성). 관리는 임원·관리자, 다른 공동체는 대표만
 - 레크레이션(엔젤스·천국 거래소)은 전부 `web/app/(rec)/` 안에 있음 (화면, `api/`, 로직 `_lib/`). 주소는 `/angels`, `/exchange` 그대로. 관리자 비밀번호 `ANGELS_ADMIN_PASSWORD`
 - 색: 포인트 `#ffcd38`. `globals.css` 토큰(`bg-accent`, `text-accent-foreground`, `bg-accent-soft`, `text-ink`, `text-muted`, `border-line`)만 사용
 

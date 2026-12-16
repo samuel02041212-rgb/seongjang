@@ -27,7 +27,7 @@ export default function ProfileSetup() {
 
   return (
     <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={{ padding: 24, gap: 16 }}>
-      <T muted>성장에서 사용할 이름과 출석 교회를 알려 주세요.</T>
+      <T muted>성경나눔장소에서 사용할 이름과 출석 교회를 알려 주세요.</T>
       <Field label="닉네임" value={nickname} onChangeText={setNickname} maxLength={20} />
       <Field label="출석 교회" value={church} onChangeText={setChurch} maxLength={40} placeholder="예) 사랑교회" />
 

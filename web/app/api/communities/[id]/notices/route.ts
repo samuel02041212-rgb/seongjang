@@ -26,7 +26,7 @@ const schema = z.object({
 export const POST = handler(async (req, { id }) => {
   const user = await requireUser(req);
   const c = await requireManager(user, id);
-  if (!c.isDefault) fail(403, "공지는 성장 공동체만 쓸 수 있습니다.");
+  if (!c.isDefault) fail(403, "공지는 기본 공동체만 쓸 수 있습니다.");
   const input = await body(req, schema);
   await prisma.notice.create({ data: { ...input, communityId: id, authorId: user.id } });
 });

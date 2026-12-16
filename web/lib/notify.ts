@@ -37,7 +37,7 @@ export async function notify(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(
-        user.pushTokens.map((t) => ({ to: t.token, title: "성장", body, data: target })),
+        user.pushTokens.map((t) => ({ to: t.token, title: "성경나눔장소", body, data: target })),
       ),
     });
   } catch (e) {

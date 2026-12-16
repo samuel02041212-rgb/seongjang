@@ -223,7 +223,7 @@ function MoreMenu({ up }: { up?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useOutside(open, () => setOpen(false));
   const items: [string, () => void][] = [["설정", () => router.push("/settings")]];
-  if (me?.role !== "USER") items.push(["성장 관리 (임원)", () => router.push("/communities/seongjang/manage")]);
+  if (me?.role !== "USER") items.push(["성경나눔장소 관리 (임원)", () => router.push("/communities/seongjang/manage")]);
   if (me?.role === "ADMIN") items.push(["관리자 페이지", () => router.push("/admin")]);
   items.push(["공동체 개설 신청", () => router.push("/communities/apply")], ["로그아웃", () => void signOut()]);
   return (

@@ -67,7 +67,7 @@ export const PATCH = handler(async (req, { id }) => {
 export const DELETE = handler(async (req, { id }) => {
   await requireAdmin(req);
   const c = await findCommunity(id);
-  if (c.isDefault) fail(400, "성장 공동체는 지울 수 없습니다.");
+  if (c.isDefault) fail(400, "기본 공동체는 지울 수 없습니다.");
   await prisma.user.updateMany({ where: { mainCommunityId: id }, data: { mainCommunityId: DEFAULT_COMMUNITY_ID } });
   await prisma.community.delete({ where: { id } });
 });

@@ -20,7 +20,7 @@ export async function requireMember(user: User, communityId: string) {
   if (!m) fail(403, "공동체 멤버만 볼 수 있습니다.");
 }
 
-/** 대표(성장은 임원·관리자)만 */
+/** 대표만 (기본 공동체는 임원·관리자) */
 export async function requireManager(user: User, communityId: string) {
   const c = await findCommunity(communityId);
   if (!canManage(user, c)) fail(403, "권한이 없습니다.");
@@ -28,4 +28,4 @@ export async function requireManager(user: User, communityId: string) {
 }
 
 export const canManage = (user: User, c: { isDefault: boolean; leaderId: string | null }) =>
-  c.isDefault ? user.role !== "USER" : c.leaderId === user.id || user.role === "ADMIN";
+  c.isDefault ? user.role !== "USER" : c.leaderId === user.id;

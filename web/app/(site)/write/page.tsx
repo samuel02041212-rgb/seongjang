@@ -209,7 +209,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
             {isPublic ? (
               <>
                 <p className="text-sm text-muted">
-                  공개 글은 성장 피드에 항상 올라가요.
+                  공개 글은 성경나눔장소 피드에 항상 올라가요.
                   {others.length ? " 함께 올릴 공동체를 골라 주세요." : ""}
                 </p>
                 <div className="flex flex-wrap gap-2">

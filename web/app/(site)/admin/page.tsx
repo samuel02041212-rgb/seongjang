@@ -285,7 +285,7 @@ function Users() {
                     임원 해제
                   </Button>
                 ) : (
-                  <Button kind="outline" onClick={() => void patch(u, { role: "STAFF" }, `${u.nickname}님을 성장 임원으로 지정할까요?`)}>
+                  <Button kind="outline" onClick={() => void patch(u, { role: "STAFF" }, `${u.nickname}님을 임원으로 지정할까요?`)}>
                     임원 지정
                   </Button>
                 )}

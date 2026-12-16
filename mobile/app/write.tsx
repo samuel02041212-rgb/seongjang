@@ -273,7 +273,7 @@ export default function Write() {
           {isPublic ? (
             <>
               <T muted size={13}>
-                공개 글은 성장 피드에 항상 올라가요.{others.length ? ' 함께 올릴 공동체를 골라 주세요.' : ''}
+                공개 글은 성경나눔장소 피드에 항상 올라가요.{others.length ? ' 함께 올릴 공동체를 골라 주세요.' : ''}
               </T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {others.map((x) =>
