@@ -40,6 +40,7 @@ export async function createSession(userId: string) {
       expiresAt: new Date(Date.now() + SESSION_DAYS * DAY),
     },
   });
+  await prisma.user.update({ where: { id: userId }, data: { lastSeenAt: new Date() } });
   return token;
 }
 
@@ -68,6 +69,7 @@ export async function currentUser(req: Request): Promise<User | null> {
       where: { id: session.id },
       data: { lastUsedAt: new Date(now), expiresAt: new Date(now + SESSION_DAYS * DAY) },
     });
+    await prisma.user.update({ where: { id: session.userId }, data: { lastSeenAt: new Date(now) } });
   }
   return session.user;
 }

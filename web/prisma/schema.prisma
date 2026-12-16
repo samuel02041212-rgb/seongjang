@@ -65,28 +65,29 @@ model User {
   termsAgreedAt      DateTime?
   checkedAt          DateTime?
   suspendedAt        DateTime?
+  lastSeenAt         DateTime?
   createdAt          DateTime           @default(now())
 
-  mainCommunity  Community?             @relation("MainCommunity", fields: [mainCommunityId], references: [id], onDelete: SetNull)
-  loginMethods   LoginMethod[]
-  sessions       Session[]
-  leading        Community[]            @relation("Leader")
-  applications   CommunityApplication[]
-  memberships    Membership[]
-  joinRequests   JoinRequest[]
-  posts          Post[]
-  reactions      Reaction[]
-  bookmarks      Bookmark[]
-  comments       Comment[]
-  notices        Notice[]
-  notifications  Notification[]         @relation("Recipient")
-  actedNotices   Notification[]         @relation("Actor")
-  pushTokens     PushToken[]
-  reports        Report[]               @relation("Reporter")
-  reportedIn     Report[]               @relation("ReportedUser")
-  blocks         Block[]                @relation("Blocker")
-  blockedBy      Block[]                @relation("Blocked")
-  passages       DailyPassage[]
+  mainCommunity Community?             @relation("MainCommunity", fields: [mainCommunityId], references: [id], onDelete: SetNull)
+  loginMethods  LoginMethod[]
+  sessions      Session[]
+  leading       Community[]            @relation("Leader")
+  applications  CommunityApplication[]
+  memberships   Membership[]
+  joinRequests  JoinRequest[]
+  posts         Post[]
+  reactions     Reaction[]
+  bookmarks     Bookmark[]
+  comments      Comment[]
+  notices       Notice[]
+  notifications Notification[]         @relation("Recipient")
+  actedNotices  Notification[]         @relation("Actor")
+  pushTokens    PushToken[]
+  reports       Report[]               @relation("Reporter")
+  reportedIn    Report[]               @relation("ReportedUser")
+  blocks        Block[]                @relation("Blocker")
+  blockedBy     Block[]                @relation("Blocked")
+  passages      DailyPassage[]
 }
 
 model LoginMethod {
@@ -137,15 +138,15 @@ model Community {
   isDefault   Boolean  @default(false)
   createdAt   DateTime @default(now())
 
-  leader       User?           @relation("Leader", fields: [leaderId], references: [id], onDelete: SetNull)
-  mainOf       User[]          @relation("MainCommunity")
-  memberships  Membership[]
-  joinRequests JoinRequest[]
-  passages     DailyPassage[]
-  posts        PostCommunity[]
-  notices      Notice[]
+  leader        User?                 @relation("Leader", fields: [leaderId], references: [id], onDelete: SetNull)
+  mainOf        User[]                @relation("MainCommunity")
+  memberships   Membership[]
+  joinRequests  JoinRequest[]
+  passages      DailyPassage[]
+  posts         PostCommunity[]
+  notices       Notice[]
   notifications Notification[]
-  application  CommunityApplication?
+  application   CommunityApplication?
 }
 
 model CommunityApplication {

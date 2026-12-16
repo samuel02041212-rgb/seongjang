@@ -14,6 +14,7 @@ type AdminUser = Author & {
   email: string | null;
   providers: string[];
   createdAt: string;
+  lastSeenAt: string | null;
   checkedAt: string | null;
   suspendedAt: string | null;
   postCount: number;
@@ -85,7 +86,7 @@ function UserLine({ u, details, children }: { u: AdminUser; details?: boolean; c
           {u.suspendedAt ? <span className="ml-2 rounded-sm bg-red-500/10 px-1.5 py-0.5 text-xs text-red-500">정지</span> : null}
         </p>
         <p className="truncate text-sm text-muted">
-          {[u.church, u.email ?? u.providers.join("·"), `가입 ${kstDay(u.createdAt)}`, `묵상 ${u.postCount}`, u.reportCount ? `신고 ${u.reportCount}` : ""]
+          {[u.church, u.email ?? u.providers.join("·"), `가입 ${kstDay(u.createdAt)}`, details ? `최근 접속 ${u.lastSeenAt ? kstDay(u.lastSeenAt) : "기록 없음"}` : "", `묵상 ${u.postCount}`, u.reportCount ? `신고 ${u.reportCount}` : ""]
             .filter(Boolean)
             .join(" · ")}
         </p>
@@ -256,7 +257,7 @@ function Communities() {
 }
 
 function Users() {
-  const [view, setView] = useState<"all" | "staff" | "suspended">("all");
+  const [view, setView] = useState<"all" | "staff" | "suspended" | "inactive">("all");
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const path = search ? `/api/admin/users?q=${encodeURIComponent(search)}` : `/api/admin/users?view=${view}`;
@@ -286,6 +287,9 @@ function Users() {
           </Chip>
           <Chip on={view === "suspended"} onClick={() => setView("suspended")}>
             정지된 사용자
+          </Chip>
+          <Chip on={view === "inactive"} onClick={() => setView("inactive")}>
+            6개월 넘게 미접속
           </Chip>
         </div>
       ) : (
