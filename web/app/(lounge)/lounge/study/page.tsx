@@ -81,6 +81,15 @@ function NotePad({ book, chapter, note, onOpen }: { book: string; chapter: numbe
     <section className={column}>
       <div className={bar}>
         <span className="flex-1 px-1 text-sm font-semibold text-ink">{note ? "연구 노트 수정" : "새 연구 노트"}</span>
+        {note ? (
+          <Button
+            kind="text"
+            className="!px-2 !py-1"
+            onClick={() => (saved || confirm("저장하지 않은 내용은 빠진 채로 옮겨져요. 계속할까요?")) && window.open(`/write?note=${note.id}`, "_blank", "noopener")}
+          >
+            게시글로 올리기
+          </Button>
+        ) : null}
         <Button kind="text" className="!px-2 !py-1" onClick={startNew}>
           + 새 노트
         </Button>

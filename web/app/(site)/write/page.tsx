@@ -28,8 +28,8 @@ const verseText = (p: Passage) =>
     .map((v) => (p.verses.length > 1 ? `${p.verses[0].chapter !== v.chapter ? `${v.chapter}:` : ""}${v.verse} ` : "") + v.text)
     .join("\n");
 
-export default function Write({ searchParams }: { searchParams: Promise<{ edit?: string; ref?: string }> }) {
-  const { edit, ref: startRef } = use(searchParams);
+export default function Write({ searchParams }: { searchParams: Promise<{ edit?: string; ref?: string; note?: string }> }) {
+  const { edit, ref: startRef, note } = use(searchParams);
   const router = useRouter();
   const me = useMe();
   const { communityId } = useSession();
@@ -48,9 +48,18 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   const fileInput = useRef<HTMLInputElement>(null);
   const tagBusy = useRef(false);
 
-  // 처음: 수정이면 글을, 새 글이면 보고 있는 공동체의 오늘 본문을 불러온다.
+  // 처음: 수정이면 글을, 연구 노트로 쓰면 노트를, 새 글이면 보고 있는 공동체의 오늘 본문을 불러온다.
   useEffect(() => {
-    if (edit) {
+    if (note) {
+      void api<{ ref: string | null; title: string; body: string }>(`/api/study-notes/${note}`).then(
+        (n) => {
+          setTitle(n.title);
+          setBody(n.body);
+          setRef(n.ref ?? "");
+        },
+        (e) => setError(errorText(e)),
+      );
+    } else if (edit) {
       void api<Post>(`/api/posts/${edit}`).then((p) => {
         setPhotos(
           p.images.map((i) => ({
@@ -71,7 +80,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
         if (info.todayPassage) setRef((r) => r || info.todayPassage!.ref);
       });
     }
-  }, [edit, communityId, startRef]);
+  }, [edit, note, communityId, startRef]);
 
   // 본문 구절이 바뀌면 왼쪽 본문을 바꾼다(맞는 구절일 때만).
   useEffect(() => {
