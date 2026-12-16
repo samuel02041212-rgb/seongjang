@@ -191,10 +191,16 @@ function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string
         </section>
       </div>
 
-      {post.passageRef && post.passageValid ? (
+      {post.passageValid ? (
         <aside className="hidden w-[360px] shrink-0 overflow-y-auto border-l border-line bg-accent-soft p-6 lg:block">
-          <h2 className="mb-3 text-lg font-bold">📖 {post.passageLabel}</h2>
-          <PassageText refKey={post.passageRef} className="text-[15px]" />
+          {post.passages
+            .filter((x) => x.valid)
+            .map((x) => (
+              <div key={x.key} className="mb-6">
+                <h2 className="mb-3 text-lg font-bold">📖 {x.label}</h2>
+                <PassageText refKey={x.key} className="text-[15px]" />
+              </div>
+            ))}
         </aside>
       ) : null}
       {dialog}

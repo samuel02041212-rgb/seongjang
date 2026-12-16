@@ -39,9 +39,10 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [ref, setRef] = useState(startRef ?? "");
-  // 입력한 구절을 확인한 결과 (맞으면 key·label, 아니면 null)
-  const [checked, setChecked] = useState<{ value: string; key: string | null; label: string | null }>({ value: "", key: null, label: null });
-  const refKey = checked.value === ref.trim() ? checked.key : null;
+  // 입력한 본문 칸을 쉼표로 나눠 확인한 결과 (구절이면 key·label, 아니면 쓴 글자)
+  const [checked, setChecked] = useState<{ value: string; parts: { text: string; key: string | null; label: string }[] }>({ value: "", parts: [] });
+  const parts = checked.value === ref.trim() ? checked.parts : [];
+  const refKeys = parts.filter((x) => x.key);
   const [isPublic, setIsPublic] = useState(true);
   const [targets, setTargets] = useState<string[]>(others.map((x) => x.id));
   const [saving, setSaving] = useState(false);
@@ -88,10 +89,15 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   useEffect(() => {
     const value = ref.trim();
     const t = setTimeout(() => {
-      if (!value) return setChecked({ value, key: null, label: null });
-      api<Passage>(`/api/bible?ref=${encodeURIComponent(value)}`)
-        .then((p) => setChecked({ value, key: p.verses.length ? p.ref : null, label: p.label }))
-        .catch(() => setChecked({ value, key: null, label: null }));
+      const texts = value.split(",").map((s) => s.trim()).filter(Boolean);
+      void Promise.all(
+        texts.map((text) =>
+          api<Passage>(`/api/bible?ref=${encodeURIComponent(text)}`).then(
+            (p) => (p.verses.length ? { text, key: p.ref, label: p.label } : { text, key: null, label: text }),
+            () => ({ text, key: null, label: text }),
+          ),
+        ),
+      ).then((parts) => setChecked({ value, parts }));
     }, 400);
     return () => clearTimeout(t);
   }, [ref]);
@@ -149,16 +155,39 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
       {/* 왼쪽: 본문, 그 아래 사진·공유 범위 (좁은 화면에선 본문 → 글 → 사진 순서) */}
       <div className="contents lg:flex lg:flex-col lg:gap-6">
         <section className="order-1 bg-accent-soft p-5">
-          <Field label="본문 구절 (선택)" placeholder="예) 롬8:18-30" maxLength={50} value={ref} onChange={(e) => setRef(e.target.value)} />
-          {ref.trim() && checked.value === ref.trim() ? (
-            refKey ? (
-              <p className="mt-1.5 text-xs font-semibold text-ink">✓ {checked.label} · 본문 보기와 통독 현황에 반영돼요</p>
-            ) : (
-              <p className="mt-1.5 text-xs text-muted">형식에 맞지 않아 쓴 글자 그대로 올라가요. 예) 롬8, 롬8:28, 롬8:28-30</p>
-            )
+          <Field
+            label="본문 구절 (선택, 여러 개는 쉼표로)"
+            placeholder="예) 롬8:18-30, 창1"
+            maxLength={100}
+            value={ref}
+            onChange={(e) => setRef(e.target.value)}
+          />
+          {parts.length ? (
+            <ul className="mt-1.5 flex flex-col gap-0.5 text-xs">
+              {parts.map((x, i) =>
+                x.key ? (
+                  <li key={i} className="font-semibold text-ink">
+                    ✓ {x.label} · 본문 보기와 통독 현황에 반영돼요
+                  </li>
+                ) : (
+                  <li key={i} className="text-muted">
+                    · {x.text} — 형식에 맞지 않아 쓴 글자 그대로 올라가요 (예: 롬8, 롬8:28)
+                  </li>
+                ),
+              )}
+            </ul>
           ) : null}
-          <div className="mt-4 max-h-[50vh] overflow-y-auto text-[15px]">
-            {refKey ? <PassageText refKey={refKey} /> : <p className="text-sm text-muted">구절을 넣으면 여기에 본문이 나와요.</p>}
+          <div className="mt-4 flex max-h-[50vh] flex-col gap-5 overflow-y-auto text-[15px]">
+            {refKeys.length ? (
+              refKeys.map((x) => (
+                <div key={x.key}>
+                  {refKeys.length > 1 ? <p className="mb-1 font-bold text-ink">📖 {x.label}</p> : null}
+                  <PassageText refKey={x.key!} />
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted">구절을 넣으면 여기에 본문이 나와요.</p>
+            )}
           </div>
         </section>
 

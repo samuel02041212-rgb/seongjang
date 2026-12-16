@@ -149,7 +149,19 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
           </div>
         ) : null}
         <div className="flex flex-col items-start gap-2 px-[22px] pt-4 sm:px-[26px]">
-          {full && post.passageRef && post.passageLabel && post.passageValid ? <PassageChip refKey={post.passageRef} label={post.passageLabel} /> : null}
+          {full && post.passages.length ? (
+            <div className="flex flex-wrap gap-2">
+              {post.passages.map((x) =>
+                x.valid ? (
+                  <PassageChip key={x.key} refKey={x.key} label={x.label} />
+                ) : (
+                  <span key={x.key} className="px-1 py-1 text-sm text-muted">
+                    📖 {x.label}
+                  </span>
+                ),
+              )}
+            </div>
+          ) : null}
           {post.body ? (
             <p
               className={`feed-post-book font-emotional w-full text-ink ${full ? "text-[16px]" : post.images.length ? "line-clamp-3" : "line-clamp-[10]"}`}

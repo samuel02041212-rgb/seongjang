@@ -41,8 +41,10 @@ export default function Write() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [ref, setRef] = useState('');
-  const [passage, setPassage] = useState<Passage | null>(null);
-  const [checked, setChecked] = useState(''); // 확인을 마친 구절 입력값
+  // 확인을 마친 본문 칸 (쉼표로 나눈 것마다 구절이면 passage)
+  const [checked, setChecked] = useState<{ value: string; parts: { text: string; passage: Passage | null }[] }>({ value: '', parts: [] });
+  const parts = checked.value === ref.trim() ? checked.parts : [];
+  const passages = parts.flatMap((x) => (x.passage ? [x.passage] : []));
   const [showPassage, setShowPassage] = useState(true);
   const [isPublic, setIsPublic] = useState(true);
   const [targets, setTargets] = useState<string[]>(others.map((x) => x.id));
@@ -67,18 +69,19 @@ export default function Write() {
     }
   }, [edit, communityId]);
 
-  // 본문 구절이 바뀌면 위쪽 본문 보기를 불러온다.
+  // 본문 구절이 바뀌면 쉼표로 나눠 확인하고 위쪽 본문 보기를 불러온다.
   useEffect(() => {
     const value = ref.trim();
-    if (!value) {
-      setPassage(null);
-      return;
-    }
     const t = setTimeout(() => {
-      api<Passage>(`/api/bible?ref=${encodeURIComponent(value)}`)
-        .then((p) => setPassage(p.verses.length ? p : null))
-        .catch(() => setPassage(null))
-        .finally(() => setChecked(value));
+      const texts = value.split(',').map((s) => s.trim()).filter(Boolean);
+      void Promise.all(
+        texts.map((text) =>
+          api<Passage>(`/api/bible?ref=${encodeURIComponent(text)}`).then(
+            (p) => ({ text, passage: p.verses.length ? p : null }),
+            () => ({ text, passage: null }),
+          ),
+        ),
+      ).then((parts) => setChecked({ value, parts }));
     }, 400);
     return () => clearTimeout(t);
   }, [ref]);
@@ -176,28 +179,37 @@ export default function Write() {
       />
 
       {/* 분할 화면: 위 본문, 아래 글쓰기 */}
-      {passage ? (
+      {passages.length ? (
         <View style={{ maxHeight: showPassage ? '38%' : undefined, borderBottomWidth: 1, borderBottomColor: c.line, backgroundColor: c.card }}>
           <Pressable
             onPress={() => setShowPassage(!showPassage)}
-            style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 12 }}
+            style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, padding: 12 }}
           >
-            <T bold size={14}>
-              {passage.label}
+            <T bold size={14} style={{ flex: 1 }} numberOfLines={1}>
+              {passages.map((p) => p.label).join(', ')}
             </T>
             <T muted size={13}>
               {showPassage ? '접기 ▲' : '펴기 ▼'}
             </T>
           </Pressable>
           {showPassage ? (
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 14 }}>
-              {passage.verses.map((v) => (
-                <T key={`${v.chapter}:${v.verse}`} size={15}>
-                  <T muted size={12}>
-                    {v.verse}{' '}
-                  </T>
-                  {v.text}
-                </T>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 14, gap: 12 }}>
+              {passages.map((p) => (
+                <View key={p.ref}>
+                  {passages.length > 1 ? (
+                    <T bold size={14}>
+                      {p.label}
+                    </T>
+                  ) : null}
+                  {p.verses.map((v) => (
+                    <T key={`${v.chapter}:${v.verse}`} size={15}>
+                      <T muted size={12}>
+                        {v.verse}{' '}
+                      </T>
+                      {v.text}
+                    </T>
+                  ))}
+                </View>
               ))}
             </ScrollView>
           ) : null}
@@ -240,18 +252,26 @@ export default function Write() {
         ) : null}
 
         <Field
-          label="본문 구절 (선택)"
+          label="본문 구절 (선택, 여러 개는 쉼표로)"
           value={ref}
           onChangeText={setRef}
-          placeholder="예) 롬8:18-30"
-          maxLength={50}
+          placeholder="예) 롬8:18-30, 창1"
+          maxLength={100}
         />
-        {ref.trim() && checked === ref.trim() ? (
-          passage ? (
-            <Text style={{ marginTop: -6, fontSize: 12, fontWeight: '700', color: c.text }}>✓ {passage.label} · 본문 보기와 통독 현황에 반영돼요</Text>
-          ) : (
-            <Text style={{ marginTop: -6, fontSize: 12, color: c.muted }}>형식에 맞지 않아 쓴 글자 그대로 올라가요. 예) 롬8, 롬8:28</Text>
-          )
+        {parts.length ? (
+          <View style={{ marginTop: -6, gap: 2 }}>
+            {parts.map((x, i) =>
+              x.passage ? (
+                <Text key={i} style={{ fontSize: 12, fontWeight: '700', color: c.text }}>
+                  ✓ {x.passage.label} · 본문 보기와 통독 현황에 반영돼요
+                </Text>
+              ) : (
+                <Text key={i} style={{ fontSize: 12, color: c.muted }}>
+                  · {x.text} — 형식에 맞지 않아 쓴 글자 그대로 올라가요
+                </Text>
+              ),
+            )}
+          </View>
         ) : null}
 
         <TextInput

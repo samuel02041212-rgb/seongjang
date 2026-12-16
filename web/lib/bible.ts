@@ -72,10 +72,22 @@ export function refKey(ref: BibleRef): string {
   return `${ref.book}${tail(ref)}`;
 }
 
-/** 화면 표시: `로마서 8:28-30` */
+/** 화면 표시: `로마서 8:28-30`, 장 전체는 `로마서 8장` */
 export function refLabel(ref: BibleRef): string {
   const i = (KRV_BOOK_ORDER as readonly string[]).indexOf(ref.book);
-  return `${KRV_BOOK_FULL_NAMES[i]} ${tail(ref)}`;
+  return `${KRV_BOOK_FULL_NAMES[i]} ${tail(ref)}${ref.verse ? "" : "장"}`;
+}
+
+/** 글의 본문 칸: `롬8, 창1, 예언의 신` → 구절은 정리하고 나머지는 쓴 글자 그대로 */
+export function splitRefs(raw: string | null) {
+  return (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((text) => {
+      const ref = validRef(text);
+      return ref ? { key: refKey(ref), label: refLabel(ref), valid: true } : { key: text, label: text, valid: false };
+    });
 }
 
 export function labelOf(key: string | null): string | null {

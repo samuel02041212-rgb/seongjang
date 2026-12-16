@@ -116,26 +116,30 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
               {post.title}
             </T>
           ) : null}
-          {post.passageLabel ? (
-            <Pressable
-              disabled={!post.passageValid}
-              onPress={() => router.push(`/passage?ref=${encodeURIComponent(post.passageRef!)}`)}
-              style={{
-                alignSelf: 'flex-start',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                backgroundColor: c.card,
-                borderRadius: 8,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-              }}
-            >
-              <MaterialCommunityIcons name="book-open-variant" size={14} color={c.muted} />
-              <T size={13} bold>
-                {post.passageLabel}
-              </T>
-            </Pressable>
+          {post.passages.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {post.passages.map((x) => (
+                <Pressable
+                  key={x.key}
+                  disabled={!x.valid}
+                  onPress={() => router.push(`/passage?ref=${encodeURIComponent(x.key)}`)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: x.valid ? c.card : 'transparent',
+                    borderRadius: 8,
+                    paddingHorizontal: x.valid ? 10 : 2,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <MaterialCommunityIcons name="book-open-variant" size={14} color={c.muted} />
+                  <T size={13} bold={x.valid} muted={!x.valid}>
+                    {x.label}
+                  </T>
+                </Pressable>
+              ))}
+            </View>
           ) : null}
           {post.body ? (
             <T size={post.images.length ? 15 : 16} numberOfLines={full ? undefined : post.images.length ? 3 : 8}>

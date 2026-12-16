@@ -1,6 +1,6 @@
 import type { Prisma, User } from "@/app/generated/prisma/client";
 import { fail } from "@/lib/api";
-import { labelOf, validRef } from "@/lib/bible";
+import { splitRefs } from "@/lib/bible";
 import { prisma } from "@/lib/prisma";
 
 export const PAGE = 20;
@@ -23,6 +23,19 @@ export async function visiblePosts(viewer: User): Promise<Prisma.PostWhereInput>
     hiddenAt: null,
     authorId: { notIn: await blockedIds(viewer.id) },
     author: { suspendedAt: null },
+  };
+}
+
+/**
+ * 본문 칸 → passages(구절마다 key·label·valid). valid인 구절만 본문 보기·통독 현황에 쓰인다.
+ * passageLabel은 카드에 한 줄로 보여 줄 때 쓴다.
+ */
+function passageFields(passageRef: string | null) {
+  const passages = splitRefs(passageRef);
+  return {
+    passages,
+    passageLabel: passages.map((x) => x.label).join(", ") || null,
+    passageValid: passages.some((x) => x.valid),
   };
 }
 
@@ -60,9 +73,7 @@ export async function serializePosts(rows: PostRow[], viewerId: string) {
     title: p.title,
     body: p.body,
     passageRef: p.passageRef,
-    passageLabel: labelOf(p.passageRef),
-    /** 형식에 맞는 구절이면 본문 보기·통독 현황에 쓰인다. 아니면 쓴 글자 그대로 표시만 */
-    passageValid: !!validRef(p.passageRef),
+    ...passageFields(p.passageRef),
     visibility: p.visibility,
     communityIds: p.communities.map((c) => c.communityId),
     images: p.images,

@@ -1,6 +1,6 @@
 import { handler } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { chaptersIn, parseRef } from "@/lib/bible";
+import { chaptersIn, parseRef, splitRefs } from "@/lib/bible";
 import { KRV_BOOK_ORDER } from "@/lib/bible-books";
 import { kstDayStart, todayKst } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
@@ -15,9 +15,11 @@ export const GET = handler(async (req) => {
   });
   const read = new Set<string>();
   for (const r of rows) {
-    const ref = parseRef(r.passageRef!);
-    if (!ref) continue;
-    for (let ch = ref.chapter; ch <= (ref.endChapter ?? ref.chapter); ch++) read.add(`${ref.book}${ch}`);
+    for (const part of splitRefs(r.passageRef)) {
+      const ref = part.valid ? parseRef(part.key) : null;
+      if (!ref) continue;
+      for (let ch = ref.chapter; ch <= (ref.endChapter ?? ref.chapter); ch++) read.add(`${ref.book}${ch}`);
+    }
   }
   const count = (books: readonly string[]) => {
     let total = 0;
