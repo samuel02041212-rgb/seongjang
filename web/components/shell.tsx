@@ -56,6 +56,18 @@ const ShieldIcon = () => (
     <path d="M9 12l2 2 4-4" />
   </svg>
 );
+const BookOpenIcon = () => (
+  <svg {...icon}>
+    <path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5V5.5z" />
+    <path d="M12 6v13.5" />
+  </svg>
+);
+const ListIcon = () => (
+  <svg {...icon}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <path d="M4 6h.01M4 12h.01M4 18h.01" strokeWidth={2.4} />
+  </svg>
+);
 const LoungeIcon = () => (
   <svg {...icon}>
     <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
@@ -206,9 +218,16 @@ function CommunityPicker() {
 }
 
 export const LOUNGE = [
-  { href: "/lounge/study", label: "말씀 연구" },
-  { href: "/lounge/rec", label: "레크레이션" },
-  { href: "/lounge/library", label: "자료실" },
+  {
+    href: "/lounge/study",
+    label: "말씀 연구",
+    tabs: [
+      { href: "/lounge/study", label: "말씀 연구", icon: <BookOpenIcon /> },
+      { href: "/lounge/study/notes", label: "내 연구 목록", icon: <ListIcon /> },
+    ],
+  },
+  { href: "/lounge/rec", label: "레크레이션", tabs: [] },
+  { href: "/lounge/library", label: "자료실", tabs: [] },
 ];
 
 /** 라운지: 로고를 누르면 말씀 연구·레크레이션·자료실 바꾸기 */
@@ -340,7 +359,8 @@ export function Shell({ children, lounge }: { children: React.ReactNode; lounge?
 
   if (!ready || !me?.profileDone) return <Loading />;
 
-  const nav = lounge ? [] : [
+  const loungeTabs = LOUNGE.find((x) => pathname.startsWith(x.href))?.tabs ?? [];
+  const nav: { href: string; label: string; icon: React.ReactNode; badge?: number }[] = lounge ? loungeTabs : [
     { href: "/", label: "게시글", icon: <FeedIcon /> },
     { href: "/write", label: "말씀묵상", icon: <BookHeartIcon /> },
     { href: "/me", label: "마이페이지", icon: <UserIcon /> },
@@ -348,7 +368,7 @@ export function Shell({ children, lounge }: { children: React.ReactNode; lounge?
     { href: "/notifications", label: "알림", icon: <BellIcon />, badge: me.unreadCount },
     ...(me.role === "ADMIN" ? [{ href: "/admin", label: "관리자", icon: <ShieldIcon /> }] : []),
   ];
-  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const active = (href: string) => (href === "/" || lounge ? pathname === href : pathname.startsWith(href));
 
   return (
     <div className="square relative min-h-screen bg-bg pb-24 pt-[var(--app-header-height)] lg:pb-12">
@@ -392,7 +412,7 @@ export function Shell({ children, lounge }: { children: React.ReactNode; lounge?
         <MoreMenu up />
       </nav>
 
-      <main className="mx-auto w-full max-w-6xl px-3 pt-[15px] sm:px-4 lg:pl-20">{children}</main>
+      <main className={`mx-auto w-full px-3 pt-[15px] sm:px-4 lg:pl-20 ${lounge ? "max-w-[1920px]" : "max-w-6xl"}`}>{children}</main>
       <PostModal />
       <Scrollbar />
     </div>
