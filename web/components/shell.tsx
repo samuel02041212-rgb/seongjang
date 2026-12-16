@@ -369,9 +369,9 @@ function MoreMenu({ up }: { up?: boolean }) {
 /** 라운지를 새 탭으로 여는 버튼 */
 function LoungeLink() {
   return (
-    <a href="/lounge" target="_blank" rel="noopener" aria-label="라운지 (새 탭)" className={`${navBtn} text-ink`}>
+    <a href="/lounge" target="_blank" rel="noopener" aria-label="라운지" className={`${navBtn} text-ink`}>
       <LoungeIcon />
-      <NavTip label="라운지 (새 탭)" />
+      <NavTip label="라운지" />
     </a>
   );
 }

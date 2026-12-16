@@ -61,7 +61,7 @@ export default function Game() {
           </div>
           <p className="text-sm text-muted">진행자 관리 화면은 진행자 비밀번호가 필요해요.</p>
           <div>
-            <Button onClick={() => window.open(g.href, "_blank", "noopener")}>실행 (새 탭)</Button>
+            <Button onClick={() => window.open(g.href, "_blank", "noopener")}>실행</Button>
           </div>
         </section>
       </div>
