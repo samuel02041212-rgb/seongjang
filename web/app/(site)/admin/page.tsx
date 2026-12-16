@@ -18,6 +18,10 @@ type AdminUser = Author & {
   suspendedAt: string | null;
   postCount: number;
   reportCount: number;
+  bio: string | null;
+  gender: "M" | "F" | null;
+  birthDate: string | null;
+  communities: string[];
 };
 type Report = {
   id: string;
@@ -31,7 +35,7 @@ type Report = {
 type Application = { id: string; name: string; description: string; reason: string; createdAt: string; user: Author };
 type AdminCommunity = { id: string; name: string; isDefault: boolean; leader: Author | null; memberCount: number; postCount: number; createdAt: string };
 
-const TABS = ["신규 가입자", "신고", "개설 신청", "공동체", "사용자·임원", "숨긴 글"] as const;
+const TABS = ["신규 가입자", "전체 사용자", "신고", "개설 신청", "공동체", "숨긴 글"] as const;
 type Tab = (typeof TABS)[number];
 
 /** 목록 하나를 불러와 두고, 바꾼 뒤 다시 부른다 */
@@ -68,7 +72,7 @@ function List<T>({ items, error, empty, render }: { items: T[] | null; error: st
   return <div className="divide-y divide-line rounded-2xl border border-line bg-surface">{items.map(render)}</div>;
 }
 
-function UserLine({ u, children }: { u: AdminUser; children: React.ReactNode }) {
+function UserLine({ u, details, children }: { u: AdminUser; details?: boolean; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-3 p-4">
       <Link href={`/users/${u.id}`}>
@@ -85,6 +89,20 @@ function UserLine({ u, children }: { u: AdminUser; children: React.ReactNode }) 
             .filter(Boolean)
             .join(" · ")}
         </p>
+        {details ? (
+          <>
+            <p className="text-sm text-muted">
+              {[
+                u.gender ? (u.gender === "M" ? "남" : "여") : "성별 미입력",
+                u.birthDate ? `생년월일 ${u.birthDate.slice(0, 10)}` : "생년월일 미입력",
+                u.communities.length ? `공동체 ${u.communities.join(", ")}` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {u.bio ? <p className="mt-1 text-sm text-ink">“{u.bio}”</p> : null}
+          </>
+        ) : null}
       </div>
       {children}
     </div>
@@ -238,7 +256,7 @@ function Communities() {
 }
 
 function Users() {
-  const [view, setView] = useState<"staff" | "suspended">("staff");
+  const [view, setView] = useState<"all" | "staff" | "suspended">("all");
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const path = search ? `/api/admin/users?q=${encodeURIComponent(search)}` : `/api/admin/users?view=${view}`;
@@ -260,6 +278,9 @@ function Users() {
       </form>
       {!search ? (
         <div className="mb-3 flex gap-2">
+          <Chip on={view === "all"} onClick={() => setView("all")}>
+            전체
+          </Chip>
           <Chip on={view === "staff"} onClick={() => setView("staff")}>
             임원·관리자
           </Chip>
@@ -272,12 +293,13 @@ function Users() {
           ← 검색 지우기
         </button>
       )}
+      {items?.length ? <p className="mb-2 text-sm text-muted">{items.length}명</p> : null}
       <List
         items={items}
         error={error}
         empty="해당하는 사용자가 없어요."
         render={(u) => (
-          <UserLine key={u.id} u={u}>
+          <UserLine key={u.id} u={u} details>
             {u.role === "ADMIN" ? null : (
               <>
                 {u.role === "STAFF" ? (
@@ -338,7 +360,7 @@ export default function Admin() {
       {tab === "신고" ? <Reports /> : null}
       {tab === "개설 신청" ? <Applications /> : null}
       {tab === "공동체" ? <Communities /> : null}
-      {tab === "사용자·임원" ? <Users /> : null}
+      {tab === "전체 사용자" ? <Users /> : null}
       {tab === "숨긴 글" ? <HiddenPosts /> : null}
     </main>
   );

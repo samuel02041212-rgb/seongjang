@@ -3,7 +3,7 @@ import { handler } from "@/lib/api";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-/** 사용자 목록. view=new(확인 안 한 신규) | suspended | staff, q=닉네임 검색 */
+/** 사용자 목록. view=all(전체) | new(확인 안 한 신규) | suspended | staff, q=닉네임 검색 */
 export const GET = handler(async (req) => {
   await requireAdmin(req);
   const params = new URL(req.url).searchParams;
@@ -15,13 +15,16 @@ export const GET = handler(async (req) => {
       ? { suspendedAt: { not: null } }
       : view === "staff"
         ? { role: { not: "USER" } }
-        : { checkedAt: null, role: "USER" };
+        : view === "all"
+          ? {}
+          : { checkedAt: null, role: "USER" };
   const users = await prisma.user.findMany({
     where,
     orderBy: { createdAt: view === "new" || !view ? "asc" : "desc" },
-    take: 100,
+    take: view === "all" ? 1000 : 100,
     include: {
       loginMethods: { select: { provider: true, providerId: true } },
+      memberships: { select: { community: { select: { name: true, isDefault: true } } } },
       _count: { select: { posts: true, reportedIn: true } },
     },
   });
@@ -31,6 +34,10 @@ export const GET = handler(async (req) => {
       nickname: u.nickname,
       church: u.church,
       image: u.image,
+      bio: u.bio,
+      gender: u.gender,
+      birthDate: u.birthDate,
+      communities: u.memberships.filter((m) => !m.community.isDefault).map((m) => m.community.name),
       role: u.role,
       email: u.loginMethods.find((m) => m.provider === "EMAIL")?.providerId ?? null,
       providers: u.loginMethods.map((m) => m.provider),
