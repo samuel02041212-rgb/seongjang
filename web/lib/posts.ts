@@ -1,6 +1,6 @@
 import type { Prisma, User } from "@/app/generated/prisma/client";
 import { fail } from "@/lib/api";
-import { labelOf } from "@/lib/bible";
+import { labelOf, validRef } from "@/lib/bible";
 import { prisma } from "@/lib/prisma";
 
 export const PAGE = 20;
@@ -61,6 +61,8 @@ export async function serializePosts(rows: PostRow[], viewerId: string) {
     body: p.body,
     passageRef: p.passageRef,
     passageLabel: labelOf(p.passageRef),
+    /** 형식에 맞는 구절이면 본문 보기·통독 현황에 쓰인다. 아니면 쓴 글자 그대로 표시만 */
+    passageValid: !!validRef(p.passageRef),
     visibility: p.visibility,
     communityIds: p.communities.map((c) => c.communityId),
     images: p.images,

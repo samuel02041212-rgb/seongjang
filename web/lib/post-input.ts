@@ -2,13 +2,13 @@ import { z } from "zod";
 
 import type { User } from "@/app/generated/prisma/client";
 import { fail } from "@/lib/api";
-import { parseRef, refKey } from "@/lib/bible";
+import { refKey, validRef } from "@/lib/bible";
 import { prisma } from "@/lib/prisma";
 
 export const postSchema = z.object({
   title: z.string().trim().max(100, "제목은 100자까지 쓸 수 있습니다.").default(""),
   body: z.string().max(10000, "글이 너무 깁니다.").default(""),
-  passageRef: z.string().nullable().default(null),
+  passageRef: z.string().trim().max(50, "본문 구절은 50자까지 쓸 수 있습니다.").nullable().default(null),
   images: z
     .array(z.object({ url: z.url(), width: z.number().int().positive(), height: z.number().int().positive() }))
     .max(10, "사진은 10장까지 올릴 수 있습니다.")
@@ -22,9 +22,10 @@ export const postSchema = z.object({
 export async function postData(user: User, input: z.infer<typeof postSchema>) {
   const body = input.body.trim();
   if (!body && !input.images.length) fail(400, "사진이나 글을 넣어 주세요.");
-  const passageRef = input.passageRef?.trim()
-    ? refKey(parseRef(input.passageRef) ?? fail(400, "본문 구절을 확인해 주세요."))
-    : null;
+  // 형식에 맞으면 `롬8:28` 형태로 맞추고, 아니면 쓴 글자 그대로 둔다.
+  const raw = input.passageRef || null;
+  const ref = validRef(raw);
+  const passageRef = ref ? refKey(ref) : raw;
   let communityIds: string[] = [];
   if (input.visibility === "PUBLIC" && input.communityIds.length) {
     const mine = await prisma.membership.findMany({

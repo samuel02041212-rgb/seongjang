@@ -118,6 +118,7 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
           ) : null}
           {post.passageLabel ? (
             <Pressable
+              disabled={!post.passageValid}
               onPress={() => router.push(`/passage?ref=${encodeURIComponent(post.passageRef!)}`)}
               style={{
                 alignSelf: 'flex-start',

@@ -39,7 +39,9 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [ref, setRef] = useState(startRef ?? "");
-  const [refKey, setRefKey] = useState<string | null>(null);
+  // 입력한 구절을 확인한 결과 (맞으면 key·label, 아니면 null)
+  const [checked, setChecked] = useState<{ value: string; key: string | null; label: string | null }>({ value: "", key: null, label: null });
+  const refKey = checked.value === ref.trim() ? checked.key : null;
   const [isPublic, setIsPublic] = useState(true);
   const [targets, setTargets] = useState<string[]>(others.map((x) => x.id));
   const [saving, setSaving] = useState(false);
@@ -86,10 +88,10 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   useEffect(() => {
     const value = ref.trim();
     const t = setTimeout(() => {
-      if (!value) return setRefKey(null);
+      if (!value) return setChecked({ value, key: null, label: null });
       api<Passage>(`/api/bible?ref=${encodeURIComponent(value)}`)
-        .then((p) => setRefKey(p.ref))
-        .catch(() => setRefKey(null));
+        .then((p) => setChecked({ value, key: p.verses.length ? p.ref : null, label: p.label }))
+        .catch(() => setChecked({ value, key: null, label: null }));
     }, 400);
     return () => clearTimeout(t);
   }, [ref]);
@@ -147,7 +149,14 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
       {/* 왼쪽: 본문, 그 아래 사진·공유 범위 (좁은 화면에선 본문 → 글 → 사진 순서) */}
       <div className="contents lg:flex lg:flex-col lg:gap-6">
         <section className="order-1 bg-accent-soft p-5">
-          <Field label="본문 구절 (선택)" placeholder="예) 롬8:18-30" value={ref} onChange={(e) => setRef(e.target.value)} />
+          <Field label="본문 구절 (선택)" placeholder="예) 롬8:18-30" maxLength={50} value={ref} onChange={(e) => setRef(e.target.value)} />
+          {ref.trim() && checked.value === ref.trim() ? (
+            refKey ? (
+              <p className="mt-1.5 text-xs font-semibold text-ink">✓ {checked.label} · 본문 보기와 통독 현황에 반영돼요</p>
+            ) : (
+              <p className="mt-1.5 text-xs text-muted">형식에 맞지 않아 쓴 글자 그대로 올라가요. 예) 롬8, 롬8:28, 롬8:28-30</p>
+            )
+          ) : null}
           <div className="mt-4 max-h-[50vh] overflow-y-auto text-[15px]">
             {refKey ? <PassageText refKey={refKey} /> : <p className="text-sm text-muted">구절을 넣으면 여기에 본문이 나와요.</p>}
           </div>

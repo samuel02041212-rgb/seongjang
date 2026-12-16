@@ -42,6 +42,7 @@ export default function Write() {
   const [body, setBody] = useState('');
   const [ref, setRef] = useState('');
   const [passage, setPassage] = useState<Passage | null>(null);
+  const [checked, setChecked] = useState(''); // 확인을 마친 구절 입력값
   const [showPassage, setShowPassage] = useState(true);
   const [isPublic, setIsPublic] = useState(true);
   const [targets, setTargets] = useState<string[]>(others.map((x) => x.id));
@@ -75,8 +76,9 @@ export default function Write() {
     }
     const t = setTimeout(() => {
       api<Passage>(`/api/bible?ref=${encodeURIComponent(value)}`)
-        .then(setPassage)
-        .catch(() => setPassage(null));
+        .then((p) => setPassage(p.verses.length ? p : null))
+        .catch(() => setPassage(null))
+        .finally(() => setChecked(value));
     }, 400);
     return () => clearTimeout(t);
   }, [ref]);
@@ -242,7 +244,15 @@ export default function Write() {
           value={ref}
           onChangeText={setRef}
           placeholder="예) 롬8:18-30"
+          maxLength={50}
         />
+        {ref.trim() && checked === ref.trim() ? (
+          passage ? (
+            <Text style={{ marginTop: -6, fontSize: 12, fontWeight: '700', color: c.text }}>✓ {passage.label} · 본문 보기와 통독 현황에 반영돼요</Text>
+          ) : (
+            <Text style={{ marginTop: -6, fontSize: 12, color: c.muted }}>형식에 맞지 않아 쓴 글자 그대로 올라가요. 예) 롬8, 롬8:28</Text>
+          )
+        ) : null}
 
         <TextInput
           value={title}

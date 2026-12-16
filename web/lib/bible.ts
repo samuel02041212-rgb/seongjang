@@ -107,6 +107,12 @@ export function searchVerses(q: string, limit = 200) {
   return { total, hits };
 }
 
+/** 형식이 맞고 실제 본문이 있는 구절만 (통독 현황·본문 보기에 쓰임) */
+export function validRef(raw: string | null): BibleRef | null {
+  const ref = raw ? parseRef(raw) : null;
+  return ref && versesOf(ref).length ? ref : null;
+}
+
 export function versesOf(ref: BibleRef): Verse[] {
   const book = bible()[ref.book];
   const out: Verse[] = [];

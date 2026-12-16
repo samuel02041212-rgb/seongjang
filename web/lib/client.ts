@@ -110,6 +110,7 @@ export type Post = {
   body: string;
   passageRef: string | null;
   passageLabel: string | null;
+  passageValid: boolean;
   visibility: "PUBLIC" | "PRIVATE";
   communityIds: string[];
   images: { url: string; width: number; height: number }[];
