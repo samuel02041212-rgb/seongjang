@@ -87,6 +87,7 @@ model User {
   reportedIn    Report[]               @relation("ReportedUser")
   blocks        Block[]                @relation("Blocker")
   blockedBy     Block[]                @relation("Blocked")
+  resources     Resource[]
   passages      DailyPassage[]
 }
 
@@ -265,6 +266,21 @@ model Reaction {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([postId, userId, type])
+}
+
+/// 라운지 자료실: 임원·관리자가 올리는 링크
+model Resource {
+  id          String   @id @default(cuid())
+  category    String
+  title       String
+  description String   @default("")
+  url         String
+  userId      String?
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([category, createdAt])
 }
 
 model Bookmark {

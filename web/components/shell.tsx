@@ -56,6 +56,14 @@ const ShieldIcon = () => (
     <path d="M9 12l2 2 4-4" />
   </svg>
 );
+const LoungeIcon = () => (
+  <svg {...icon}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+  </svg>
+);
 const MenuIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
     <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -197,7 +205,53 @@ function CommunityPicker() {
   );
 }
 
-const navBtn = "group/navbtn relative flex size-11 items-center justify-center rounded-xl transition hover:bg-accent-soft hover:text-accent-foreground";
+export const LOUNGE = [
+  { href: "/lounge/study", label: "말씀 연구" },
+  { href: "/lounge/rec", label: "레크레이션" },
+  { href: "/lounge/library", label: "자료실" },
+];
+
+/** 라운지: 로고를 누르면 말씀 연구·레크레이션·자료실 바꾸기 */
+function LoungePicker() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const ref = useOutside(open, () => setOpen(false));
+  const current = LOUNGE.find((x) => pathname.startsWith(x.href));
+  return (
+    <div ref={ref} className="relative z-10 flex min-w-0 items-center">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="라운지 바꾸기" className="group/switch flex min-w-0 items-center gap-2.5 rounded-xl">
+        <span className="relative shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className="size-[calc(3rem*0.8)] rounded-xl object-cover" />
+          <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-ink/50 text-white opacity-0 transition-opacity group-hover/switch:opacity-100">
+            <SwitchIcon />
+          </span>
+        </span>
+        <span className="truncate font-display text-base text-ink sm:text-lg">{current?.label ?? "라운지"}</span>
+      </button>
+      {open ? (
+        <div className="absolute left-0 top-full mt-2 w-56 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
+          {LOUNGE.map((x) => (
+            <button
+              key={x.href}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                router.push(x.href);
+              }}
+              className={`block w-full px-3 py-2 text-left text-sm hover:bg-accent-soft ${x === current ? "font-semibold" : ""}`}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const navBtn ="group/navbtn relative flex size-11 items-center justify-center rounded-xl transition hover:bg-accent-soft hover:text-accent-foreground";
 
 function NavTip({ label }: { label: string }) {
   return (
@@ -256,8 +310,19 @@ function MoreMenu({ up }: { up?: boolean }) {
   );
 }
 
-/** 로그인한 화면의 틀: 위쪽 머리글 + 왼쪽 아이콘 메뉴(넓은 화면) / 아래쪽 메뉴(좁은 화면) */
-export function Shell({ children }: { children: React.ReactNode }) {
+/** 라운지를 새 탭으로 여는 버튼 */
+function LoungeLink() {
+  return (
+    <a href="/lounge" target="_blank" rel="noopener" aria-label="라운지 (새 탭)" className={`${navBtn} text-ink`}>
+      <LoungeIcon />
+      <NavTip label="라운지 (새 탭)" />
+    </a>
+  );
+}
+
+/** 로그인한 화면의 틀: 위쪽 머리글 + 왼쪽 아이콘 메뉴(넓은 화면) / 아래쪽 메뉴(좁은 화면).
+ *  lounge면 로고에서 라운지 메뉴를 바꾸고, 왼쪽 메뉴는 비워 둔다. */
+export function Shell({ children, lounge }: { children: React.ReactNode; lounge?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const { ready, me, refresh } = useSession();
@@ -275,7 +340,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (!ready || !me?.profileDone) return <Loading />;
 
-  const nav = [
+  const nav = lounge ? [] : [
     { href: "/", label: "게시글", icon: <FeedIcon /> },
     { href: "/write", label: "말씀묵상", icon: <BookHeartIcon /> },
     { href: "/me", label: "마이페이지", icon: <UserIcon /> },
@@ -289,7 +354,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="square relative min-h-screen bg-bg pb-24 pt-[var(--app-header-height)] lg:pb-12">
       <header data-scroll-top className="fixed inset-x-0 top-0 z-40 bg-surface/95 backdrop-blur-md">
         <div className="relative flex h-[var(--app-header-height)] w-full items-center justify-between gap-3 px-4 sm:px-6">
-          <CommunityPicker />
+          {lounge ? <LoungePicker /> : <CommunityPicker />}
           <HeaderClock />
           <div className="relative z-10 flex shrink-0 items-center gap-1">
             <ThemeButton />
@@ -310,7 +375,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <span className="flex-1" />
-        <MoreMenu />
+        {lounge ? null : <LoungeLink />}
+        <div className="mt-2">
+          <MoreMenu />
+        </div>
       </aside>
 
       <nav data-scroll-bottom className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-surface/95 px-2 py-1.5 backdrop-blur-md lg:hidden">
@@ -320,6 +388,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Badge n={n.badge ?? 0} />
           </Link>
         ))}
+        {lounge ? <span className="flex-1" /> : <LoungeLink />}
         <MoreMenu up />
       </nav>
 

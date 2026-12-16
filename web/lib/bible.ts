@@ -91,6 +91,22 @@ export function chaptersIn(book: string): number {
 
 export type Verse = { chapter: number; verse: number; text: string };
 
+/** 단어 검색: 성경 순서대로 최대 limit개, 전체 개수도 */
+export function searchVerses(q: string, limit = 200) {
+  const hits: { ref: string; label: string; text: string }[] = [];
+  let total = 0;
+  KRV_BOOK_ORDER.forEach((book, i) => {
+    for (const [c, verses] of Object.entries(bible()[book] ?? {})) {
+      for (const [v, text] of Object.entries(verses)) {
+        if (!text.includes(q)) continue;
+        total++;
+        if (hits.length < limit) hits.push({ ref: `${book}${c}:${v}`, label: `${KRV_BOOK_FULL_NAMES[i]} ${c}:${v}`, text });
+      }
+    }
+  });
+  return { total, hits };
+}
+
 export function versesOf(ref: BibleRef): Verse[] {
   const book = bible()[ref.book];
   const out: Verse[] = [];
