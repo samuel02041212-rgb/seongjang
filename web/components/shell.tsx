@@ -79,6 +79,18 @@ const ChatIcon = () => (
     <path d="M8 9.5h8M8 12.5h5" />
   </svg>
 );
+const WingIcon = () => (
+  <svg {...icon}>
+    <path d="M12 19C8 19 4 15.5 3 9c3 .5 5.5 2 7 4-1-3-1-6 0-8 2.5 2 3.5 5 3 9 1.5-2 4-3.5 8-4-1 6.5-5 10-9 10z" />
+  </svg>
+);
+const ChartIcon = () => (
+  <svg {...icon}>
+    <path d="M3 20h18" />
+    <path d="M5 15l4-4 3 3 7-7" />
+    <path d="M15 7h4v4" />
+  </svg>
+);
 const LoungeIcon = () => (
   <svg {...icon}>
     <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
@@ -237,7 +249,14 @@ export const LOUNGE = [
       { href: "/lounge/study/notes", label: "내 연구 목록", icon: <ListIcon /> },
     ],
   },
-  { href: "/lounge/rec", label: "레크레이션", tabs: [] },
+  {
+    href: "/lounge/rec",
+    label: "레크레이션",
+    tabs: [
+      { href: "/lounge/rec/angels", label: "엔젤스 플랜", icon: <WingIcon /> },
+      { href: "/lounge/rec/exchange", label: "천국 거래소", icon: <ChartIcon /> },
+    ],
+  },
   {
     href: "/lounge/community",
     label: "커뮤니티",
