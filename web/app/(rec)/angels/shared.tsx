@@ -153,12 +153,15 @@ export function PlayerScreen({
         </span>
       </div>
 
-      <div
-        className={`rounded-xl px-4 py-3 text-center text-lg font-bold ${me.alive ? "bg-accent-soft" : "bg-stone-300 text-stone-700"}`}
-      >
-        {me.alive ? "생존" : "탈락 (추측은 계속할 수 있어요)"}
-      </div>
+      {view.manitto && (
+        <div
+          className={`rounded-xl px-4 py-3 text-center text-lg font-bold ${me.alive ? "bg-accent-soft" : "bg-stone-300 text-stone-700"}`}
+        >
+          {me.alive ? "생존" : "탈락 (추측은 계속할 수 있어요)"}
+        </div>
+      )}
 
+      {view.manitto && (
       <button
         type="button"
         onClick={() => setShowRoles((v) => !v)}
@@ -180,12 +183,26 @@ export function PlayerScreen({
           <span className="font-semibold">내 역할 보기 (눌러서 확인)</span>
         )}
       </button>
+      )}
 
       {phase === "lobby" && <Notice>입장 완료! 진행자가 시작할 때까지 기다려 주세요.</Notice>}
-      {(phase === "intro" || (phase === "play" && !view.mini)) && <Notice>앞 화면을 봐 주세요.</Notice>}
+      {phase === "intro" && (
+        <div className="rounded-xl bg-stone-100 p-4">
+          <div className="mb-2 text-center text-lg font-bold">
+            라운드 {round}: {view.kindLabel}
+            {view.mult > 1 && <span className="ml-2 text-red-600">점수 {view.mult}배</span>}
+          </div>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {view.rules?.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {phase === "play" && !view.mini && <Notice>앞 화면을 봐 주세요.</Notice>}
       {phase === "play" && view.mini && <MiniPanel view={view} onMini={onMini} />}
       {phase === "rank" && <Notice>게임 결과를 집계하고 있습니다.</Notice>}
-      {phase === "preview" && <Notice>추측이 마감되었습니다. 결과를 계산하고 있습니다.</Notice>}
+      {phase === "preview" && <Notice>{view.manitto ? "추측이 마감되었습니다. " : ""}결과를 계산하고 있습니다.</Notice>}
       {phase === "guess" && <GuessForm key={round} view={view} onGuess={onGuess} name={name} />}
       {phase === "reveal" && view.roundNews && (
         <Notice>

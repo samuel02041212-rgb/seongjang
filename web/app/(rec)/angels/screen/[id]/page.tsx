@@ -31,8 +31,26 @@ function Big({ children }: { children: React.ReactNode }) {
 function RoundTitle({ v }: { v: ScreenView }) {
   return (
     <div className="flex items-center gap-4">
-      <span className="text-6xl font-black">라운드 {v.round}</span>
-      {v.round === 5 && <span className="rounded-xl bg-red-600 px-4 py-2 text-4xl font-black">점수 2배</span>}
+      <span className="text-6xl font-black">
+        라운드 {v.round}
+        <span className="text-4xl text-stone-400"> / {v.rounds}</span>
+      </span>
+      {v.mult > 1 && <span className="rounded-xl bg-red-600 px-4 py-2 text-4xl font-black">점수 {v.mult}배</span>}
+    </div>
+  );
+}
+
+function Rules({ title, lines }: { title: string; lines: string[] }) {
+  return (
+    <div className="flex w-full max-w-5xl flex-col gap-5 text-left">
+      <h2 className="text-center text-6xl font-black text-accent">{title}</h2>
+      <ul className="flex flex-col gap-4 text-4xl leading-snug">
+        {lines.map((t) => (
+          <li key={t} className="rounded-2xl bg-stone-800 px-6 py-4">
+            {t}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -40,6 +58,15 @@ function RoundTitle({ v }: { v: ScreenView }) {
 function Body({ v, joinUrl }: { v: ScreenView; joinUrl: string }) {
   switch (v.phase) {
     case "lobby":
+      if (v.slide)
+        return (
+          <Big>
+            <Rules title={v.slide.title} lines={v.slide.lines} />
+            <p className="text-2xl text-stone-500">
+              {v.slide.index + 1} / {v.slide.total}
+            </p>
+          </Big>
+        );
       return (
         <Big>
           <h1 className="text-6xl font-black">{v.title}</h1>
@@ -63,7 +90,7 @@ function Body({ v, joinUrl }: { v: ScreenView; joinUrl: string }) {
       return (
         <Big>
           <RoundTitle v={v} />
-          <p className="text-4xl text-stone-300">게임 설명</p>
+          {v.rules && v.kindLabel ? <Rules title={v.kindLabel} lines={v.rules} /> : <p className="text-4xl text-stone-300">게임 설명</p>}
           <div className="mt-6 flex items-center gap-4 text-xl text-stone-400">
             <Qr text={joinUrl} size={120} />
             재접속은 처음 연 브라우저로
@@ -169,11 +196,11 @@ function Result({ v }: { v: ScreenView }) {
             <>
               <div className="text-3xl font-bold">최종 우승</div>
               <div className="text-7xl font-black">{r.winner}</div>
-              <div className="mt-2 text-2xl">
-                {r.prizeSplit
-                  ? `마니또 ${r.winnerManitto} 생존 → 상품을 반씩 나눕니다`
-                  : "우승자의 마니또는 탈락 상태입니다"}
-              </div>
+              {v.manitto && (
+                <div className="mt-2 text-2xl">
+                  {r.prizeSplit ? `마니또 ${r.winnerManitto} 생존 → 상품을 반씩 나눕니다` : "우승자의 마니또는 탈락 상태입니다"}
+                </div>
+              )}
             </>
           ) : (
             <div className="text-5xl font-black">생존자 0명, 우승자 없음</div>
@@ -198,7 +225,7 @@ function Result({ v }: { v: ScreenView }) {
               ))}
             </ol>
           </div>
-          <div className="flex flex-wrap gap-6 text-3xl">
+          {v.manitto && <div className="flex flex-wrap gap-6 text-3xl">
             <div className="flex-1 rounded-xl bg-stone-800 p-4">
               <div className="mb-2 text-xl text-stone-400">이번 라운드 탈락</div>
               {r.eliminated.length ? r.eliminated.join(", ") : "없음"}
@@ -207,7 +234,7 @@ function Result({ v }: { v: ScreenView }) {
               <div className="mb-2 text-xl text-stone-400">이번 라운드 부활</div>
               {r.revived.length ? r.revived.join(", ") : "없음"}
             </div>
-          </div>
+          </div>}
           {!r.over && <p className="text-center text-2xl text-stone-400">내 점수를 메모지에 적어 두세요</p>}
         </>
       )}

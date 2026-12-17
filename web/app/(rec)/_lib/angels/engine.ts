@@ -26,7 +26,9 @@ export type RoundResult = {
   prizeSplit: boolean;
 };
 
-const mult = (round: number) => (round === 5 ? 2 : 1);
+// 게임 구성에서 정하는 값. 기본은 5라운드, 마지막 라운드 2배.
+export type RoundOpts = { mult: number; last: number; roles: boolean };
+const defaults = (round: number): RoundOpts => ({ mult: round === 5 ? 2 : 1, last: 5, roles: true });
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 export const manittoOf = (players: Player[], id: string) =>
@@ -69,10 +71,10 @@ export function rankingError(players: Player[], ranking: string[]): string | nul
 }
 
 // 1단계(게임 순위 점수 + 게임 등수 역할 점수) → 2단계(누적 순위 역할 점수)
-export function applyRanking(players: Player[], round: number, ranking: string[]) {
+export function applyRanking(players: Player[], round: number, ranking: string[], opts = defaults(round)) {
   const err = rankingError(players, ranking);
   if (err) throw new Error(err);
-  const m = mult(round);
+  const m = opts.mult;
   const ps = players.map((p) => ({ ...p }));
   const byId = new Map(ps.map((p) => [p.id, p]));
   const logs: Log[] = [];
@@ -92,6 +94,7 @@ export function applyRanking(players: Player[], round: number, ranking: string[]
   };
 
   gamePoints(ranking.length).forEach((pts, i) => add(1, ranking[i], pts, `게임 ${i + 1}등`));
+  if (!opts.roles) return { players: ps, logs, guessOrder: sortStandings(ps, ranking) };
   role(1, ranking[0], 5, -3, "게임 1등");
   role(1, ranking[ranking.length - 1], -3, 5, "게임 꼴찌");
 
@@ -128,8 +131,9 @@ export function resolveGuesses(
   ranking: string[],
   guessOrder: string[],
   guesses: Guess[],
+  opts = defaults(round),
 ) {
-  const m = mult(round);
+  const m = opts.mult;
   const ps = players.map((p) => ({ ...p }));
   const byId = new Map(ps.map((p) => [p.id, p]));
   const elims = [...eliminations];
@@ -197,7 +201,7 @@ export function resolveGuesses(
       if (mn?.alive) pending.push({ id: mn.id, pts: 10, reason: `마니악 대상 ${t.name} 탈락` });
       const mt = manittoOf(ps, t.id);
       if (mt?.alive) pending.push({ id: mt.id, pts: -5, reason: `마니또 대상 ${t.name} 탈락` });
-      if (step === 1 && round < 5) reviveList.push(by.id);
+      if (step === 1 && round < opts.last) reviveList.push(by.id);
     }
   }
 
@@ -224,7 +228,7 @@ export function resolveGuesses(
   }
 
   const standings = sortStandings(ps, ranking, reviveList);
-  const over = standings.length <= 1 || round === 5;
+  const over = standings.length <= 1 || round >= opts.last;
   const winner = over && standings.length ? standings[0] : null;
   const prizeSplit = winner ? !!manittoOf(ps, winner)?.alive : false;
   const scores = Object.fromEntries(standings.map((id) => [id, byId.get(id)!.score]));
@@ -242,6 +246,22 @@ export function resolveGuesses(
     prizeSplit,
   };
   return { players: ps, eliminations: elims, logs, result };
+}
+
+// 마니또 모드가 아닐 때: 추측·탈락 없이 누적 점수로 라운드 결과
+export function plainResult(players: Player[], round: number, ranking: string[], last: number): RoundResult {
+  const standings = sortStandings(players, ranking);
+  const over = round >= last;
+  return {
+    round,
+    standings,
+    scores: Object.fromEntries(standings.map((id) => [id, players.find((p) => p.id === id)!.score])),
+    eliminated: [],
+    revived: [],
+    over,
+    winner: over ? (standings[0] ?? null) : null,
+    prizeSplit: false,
+  };
 }
 
 export function rolesErrors(players: Player[]): string[] {

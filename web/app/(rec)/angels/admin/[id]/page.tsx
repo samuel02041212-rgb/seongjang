@@ -2,7 +2,9 @@
 
 import { use, useState } from "react";
 
+import { KINDS as KIND_IDS, MAX_ROUNDS, MIN_ROUNDS, PRESETS, estimateMinutes, type Config } from "@/app/(rec)/_lib/angels/config";
 import { PHASE_LABEL, type AdminView, type PlayerView } from "@/app/(rec)/_lib/angels/game";
+import { KIND_LABEL, type Kind } from "@/app/(rec)/_lib/angels/minigames";
 
 import { Countdown, MiniResult, OfflineBar, PlayerScreen, Qr, TestBadge, post, useOrigin, usePoll } from "../../shared";
 
@@ -50,6 +52,7 @@ export default function AdminPage({ params }: { params: Promise<{ id: string }> 
       <div className="grid gap-4 p-4 lg:grid-cols-[360px_1fr_380px]">
         <PlayersPanel v={v} act={act} onPeek={setPeek} />
         <main className="flex min-w-0 flex-col gap-4">
+          <Guide v={v} />
           <PhasePanel v={v} act={act} busy={busy} />
           <Logs v={v} />
         </main>
@@ -95,7 +98,7 @@ function Header({ v, act, busy }: { v: AdminView; act: Act; busy: boolean }) {
       </a>
       <h1 className="text-xl font-bold">{v.title}</h1>
       <span className="rounded-lg bg-stone-900 px-3 py-1 font-semibold text-white">
-        {v.round > 0 ? `라운드 ${v.round}${v.round === 5 ? " (2배)" : ""} · ` : ""}
+        {v.round > 0 ? `라운드 ${v.round}/${v.rounds}${v.mult > 1 ? ` (${v.mult}배)` : ""} · ` : ""}
         {PHASE_LABEL[v.phase]}
       </span>
       <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -199,7 +202,7 @@ function PlayersPanel({ v, act, onPeek }: { v: AdminView; act: Act; onPeek: (id:
             </div>
             <div className="mt-1 flex items-center gap-2 text-xs text-stone-500">
               <span className="flex-1">
-                마니또 대상 {name_(p.manitto)} · 마니악 대상 {name_(p.maniac)}
+                {v.manitto && `마니또 대상 ${name_(p.manitto)} · 마니악 대상 ${name_(p.maniac)}`}
               </span>
               <button className="underline" onClick={() => onPeek(p.id)}>
                 보기
@@ -240,7 +243,14 @@ function PhasePanel({ v, act, busy }: { v: AdminView; act: Act; busy: boolean })
       {v.phase === "lobby" && <Lobby v={v} act={act} busy={busy} next={next} />}
       {v.phase === "intro" && (
         <>
-          <p>스크린에 라운드 {v.round} 화면이 떠 있습니다. PPT로 게임을 설명하세요.</p>
+          <p>
+            스크린에 라운드 {v.round} <b>{v.kindLabel}</b> 규칙이 떠 있습니다. 폰에도 같은 규칙이 보여요.
+          </p>
+          <ul className="list-disc pl-5 text-sm text-stone-600">
+            {v.rules?.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
           <button className={mainBtn} disabled={busy} onClick={() => next()}>
             게임 시작
           </button>
@@ -252,7 +262,7 @@ function PhasePanel({ v, act, busy }: { v: AdminView; act: Act; busy: boolean })
       {v.phase === "preview" && (
         <>
           <p className="font-semibold">아직 스크린과 폰에는 공개되지 않았습니다. 확인 후 공개하세요. 잘못됐으면 위의 [한 단계 되돌리기].</p>
-          <ResultTable r={v.pendingView} />
+          <ResultTable r={v.pendingView} manitto={v.manitto} />
           <button className={mainBtn} disabled={busy} onClick={() => next({}, "스크린에 결과를 공개할까요?")}>
             스크린에 결과 공개
           </button>
@@ -261,7 +271,7 @@ function PhasePanel({ v, act, busy }: { v: AdminView; act: Act; busy: boolean })
       {v.phase === "reveal" && (
         <>
           <p>스크린에 결과가 공개되었습니다. 학생들이 점수를 메모할 시간을 주세요.</p>
-          <ResultTable r={v.pendingView} />
+          <ResultTable r={v.pendingView} manitto={v.manitto} />
           <button className={mainBtn} disabled={busy} onClick={() => next()}>
             {v.shownResult?.over ? "최종 화면으로" : `라운드 ${v.round + 1} 시작`}
           </button>
@@ -269,10 +279,12 @@ function PhasePanel({ v, act, busy }: { v: AdminView; act: Act; busy: boolean })
       )}
       {v.phase === "ended" && (
         <>
-          <ResultTable r={v.pendingView} />
-          <button className={mainBtn} disabled={busy} onClick={() => act({ type: "revealEnding" })}>
-            {v.endingRevealed ? "관계도 숨기기" : "마니또·마니악 관계도 공개"}
-          </button>
+          <ResultTable r={v.pendingView} manitto={v.manitto} />
+          {v.manitto && (
+            <button className={mainBtn} disabled={busy} onClick={() => act({ type: "revealEnding" })}>
+              {v.endingRevealed ? "관계도 숨기기" : "마니또·마니악 관계도 공개"}
+            </button>
+          )}
         </>
       )}
     </section>
@@ -290,21 +302,27 @@ function Lobby({
   busy: boolean;
   next: (extra?: Record<string, unknown>, c?: string) => Promise<boolean>;
 }) {
+  const minPlayers = v.manitto ? 3 : 2;
   return (
     <>
-      <p>
-        학생들이 스크린 QR로 입장하면 왼쪽에 이름이 뜹니다. 다 입장하면 뽑기 결과(마니또 대상·마니악 대상)를 입력하세요.
+      <ConfigPanel c={v.config} act={act} />
+      <SlideControl v={v} act={act} />
+      <h2 className="font-bold">참가자</h2>
+      <p className="text-sm text-stone-600">
+        학생들이 스크린 QR로 입장하면 왼쪽에 이름이 뜹니다.
+        {v.manitto && (v.config.autoRoles ? " 마니또·마니악 역할은 [게임 시작]을 누를 때 자동으로 배정됩니다." : " 다 입장하면 뽑기 결과(마니또 대상·마니악 대상)를 입력하세요.")}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button className={btn} onClick={() => act({ type: "randomRoles" }, "역할을 무작위로 배정할까요? (지금 입력한 내용은 덮어씁니다)")}>
-          역할 무작위 배정
-        </button>
-        {v.testMode && (
-          <button className={btn} onClick={() => act({ type: "addTestPlayers", count: 10 })}>
-            테스트 플레이어 10명 추가
+        {v.manitto && (
+          <button className={btn} onClick={() => act({ type: "randomRoles" }, "역할을 무작위로 배정할까요? (지금 입력한 내용은 덮어씁니다)")}>
+            역할 무작위 배정
           </button>
         )}
+        <button className={btn} onClick={() => act({ type: "addTestPlayers", count: 10 }, "연습용 가상 참가자 10명을 추가할까요? (테스트 모드도 켜집니다)").then((ok) => ok && !v.testMode && act({ type: "toggleTest" }))}>
+          연습용 가상 참가자 10명
+        </button>
       </div>
+      {v.manitto && (
       <table className="text-sm">
         <thead className="text-left text-stone-500">
           <tr>
@@ -339,6 +357,7 @@ function Lobby({
           ))}
         </tbody>
       </table>
+      )}
       {v.rolesErrors.length > 0 ? (
         <ul className="list-disc rounded-lg bg-red-50 py-2 pl-6 text-sm text-red-700">
           {v.rolesErrors.slice(0, 8).map((e) => (
@@ -347,15 +366,16 @@ function Lobby({
           {v.rolesErrors.length > 8 && <li>외 {v.rolesErrors.length - 8}건</li>}
         </ul>
       ) : (
-        v.players.length >= 2 && <p className="text-sm text-green-700">역할 배정 조건을 모두 만족합니다.</p>
+        v.manitto && !v.config.autoRoles && v.players.length >= 3 && <p className="text-sm text-green-700">역할 배정 조건을 모두 만족합니다.</p>
       )}
       <button
         className={mainBtn}
-        disabled={busy || v.rolesErrors.length > 0 || v.players.length < 2}
-        onClick={() => next({}, `${v.players.length}명으로 게임을 시작할까요? 시작 후에는 이름 추가·역할 변경이 안 됩니다.`)}
+        disabled={busy || v.rolesErrors.length > 0 || v.players.length < minPlayers}
+        onClick={() => next({}, `${v.players.length}명으로 게임을 시작할까요? 시작 후에는 이름 추가·구성 변경${v.manitto ? "·역할 변경" : ""}이 안 됩니다.`)}
       >
         게임 시작 (라운드 1)
       </button>
+      {v.players.length < minPlayers && <p className="text-sm text-stone-500">{minPlayers}명 이상이어야 시작할 수 있어요.</p>}
     </>
   );
 }
@@ -416,11 +436,11 @@ function RankInput({
         onClick={() =>
           next(
             { ranking: order },
-            `이 순위로 점수를 계산하고 추측 시간을 엽니다.\n${order.map((id, i) => `${i + 1}. ${name(id)}`).join("\n")}`,
+            `이 순위로 점수를 계산하고 ${v.manitto ? "추측 시간을 엽니다" : "결과를 미리 봅니다"}.\n${order.map((id, i) => `${i + 1}. ${name(id)}`).join("\n")}`,
           )
         }
       >
-        순위 확정 → 추측 시간 열기
+        {v.manitto ? "순위 확정 → 추측 시간 열기" : "순위 확정 → 결과 계산"}
       </button>
     </>
   );
@@ -477,7 +497,7 @@ function GuessControl({
   );
 }
 
-function ResultTable({ r }: { r: AdminView["pendingView"] }) {
+function ResultTable({ r, manitto }: { r: AdminView["pendingView"]; manitto: boolean }) {
   if (!r) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -496,9 +516,11 @@ function ResultTable({ r }: { r: AdminView["pendingView"] }) {
           </li>
         ))}
       </ol>
-      <div className="text-sm">
-        탈락: {r.eliminated.join(", ") || "없음"} · 부활: {r.revived.join(", ") || "없음"}
-      </div>
+      {manitto && (
+        <div className="text-sm">
+          탈락: {r.eliminated.join(", ") || "없음"} · 부활: {r.revived.join(", ") || "없음"}
+        </div>
+      )}
     </div>
   );
 }
@@ -705,5 +727,209 @@ function MiniControl({
         게임 끝 → 순위 입력
       </button>
     </>
+  );
+}
+
+// ---------- 게임 구성 (입장 단계에서만) ----------
+
+function ConfigPanel({ c, act }: { c: Config; act: Act }) {
+  const set = (patch: Partial<Config>) => act({ type: "setConfig", config: patch });
+  const setKind = (i: number, k: Kind) => set({ kinds: c.kinds.map((x, j) => (j === i ? k : x)) });
+  const choice = (on: boolean) => `rounded-lg border-2 px-4 py-3 text-left ${on ? "border-stone-900 bg-accent-soft" : "border-stone-200"}`;
+  return (
+    <div className="flex flex-col gap-4 rounded-xl bg-stone-50 p-4">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg font-bold">게임 구성</h2>
+        <span className="text-sm text-stone-500">예상 약 {estimateMinutes(c)}분 (설명 포함)</span>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button className={choice(!c.manitto)} onClick={() => set({ manitto: false })}>
+          <b>기본 버전</b>
+          <div className="text-sm text-stone-600">미니게임 순위 점수만 모아서 1위가 우승</div>
+        </button>
+        <button className={choice(c.manitto)} onClick={() => set({ manitto: true })}>
+          <b>마니또·마니악 버전</b>
+          <div className="text-sm text-stone-600">몰래 돕고 방해하는 역할 + 추측·탈락·부활 (3명 이상)</div>
+        </button>
+      </div>
+
+      <div>
+        <div className="mb-1 flex flex-wrap items-center gap-2 text-sm">
+          <b>라운드별 미니게임</b>
+          <span className="text-stone-500">추천:</span>
+          {PRESETS.map((p) => (
+            <button key={p.label} className={btn} onClick={() => set({ kinds: p.kinds, lastMult: p.lastMult })}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <ol className="flex flex-col gap-1">
+          {c.kinds.map((k, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="w-20 text-sm font-semibold">라운드 {i + 1}</span>
+              <select value={k} onChange={(e) => setKind(i, e.target.value as Kind)} className="flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5">
+                {KIND_IDS.map((x) => (
+                  <option key={x} value={x}>
+                    {KIND_LABEL[x]}
+                  </option>
+                ))}
+              </select>
+              {i === c.kinds.length - 1 && c.lastMult > 1 && <span className="text-sm font-bold text-red-600">{c.lastMult}배</span>}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-2 flex gap-2">
+          <button className={btn} disabled={c.kinds.length >= MAX_ROUNDS} onClick={() => set({ kinds: [...c.kinds, "stopwatch"] })}>
+            라운드 추가
+          </button>
+          <button className={btn} disabled={c.kinds.length <= MIN_ROUNDS} onClick={() => set({ kinds: c.kinds.slice(0, -1) })}>
+            마지막 라운드 빼기
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          마지막 라운드 점수
+          <select value={c.lastMult} onChange={(e) => set({ lastMult: Number(e.target.value) })} className="rounded border border-stone-300 bg-white px-2 py-1">
+            {[1, 2, 3].map((n) => (
+              <option key={n} value={n}>
+                {n}배
+              </option>
+            ))}
+          </select>
+        </label>
+        {c.kinds.includes("stopwatch") && (
+          <label className="flex items-center gap-2">
+            스톱워치 목표
+            <input
+              key={c.stopwatchSec}
+              defaultValue={c.stopwatchSec}
+              onBlur={(e) => Number(e.target.value) !== c.stopwatchSec && set({ stopwatchSec: Number(e.target.value) })}
+              className="w-20 rounded border border-stone-300 bg-white px-2 py-1"
+            />
+            초
+          </label>
+        )}
+        {c.manitto && (
+          <>
+            <label className="flex items-center gap-2">
+              추측 시간
+              <select value={c.guessMinutes} onChange={(e) => set({ guessMinutes: Number(e.target.value) })} className="rounded border border-stone-300 bg-white px-2 py-1">
+                {[0, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? `${n}분` : "타이머 없음"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2">
+              역할 배정
+              <select value={c.autoRoles ? "auto" : "manual"} onChange={(e) => set({ autoRoles: e.target.value === "auto" })} className="rounded border border-stone-300 bg-white px-2 py-1">
+                <option value="auto">시작할 때 자동 랜덤</option>
+                <option value="manual">진행자가 직접 (종이 뽑기 등)</option>
+              </select>
+            </label>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SlideControl({ v, act }: { v: AdminView; act: Act }) {
+  const i = v.slide;
+  const total = v.slides.length;
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-stone-200 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <b>룰 설명 슬라이드</b>
+        <span className="text-sm text-stone-500">스크린에 규칙을 띄워 설명하세요. 라운드마다 미니게임 규칙은 자동으로 나와요.</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {i == null ? (
+          <button className={btn} onClick={() => act({ type: "slide", index: 0 })}>
+            스크린에 슬라이드 띄우기
+          </button>
+        ) : (
+          <>
+            <button className={btn} disabled={i === 0} onClick={() => act({ type: "slide", index: i - 1 })}>
+              ◀ 이전
+            </button>
+            <span className="text-sm font-semibold">
+              {i + 1} / {total} · {v.slides[i]?.title}
+            </span>
+            <button className={btn} disabled={i >= total - 1} onClick={() => act({ type: "slide", index: i + 1 })}>
+              다음 ▶
+            </button>
+            <button className={btn} onClick={() => act({ type: "slide", index: null })}>
+              닫고 QR 화면으로
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- 지금 할 일 ----------
+
+const STEPS_HINT: Record<Kind, string> = {
+  stopwatch: "보통 3판",
+  puzzle: "단서 4판 정도 열고, 정답이 모이면 [정답·순위 공개]",
+  zones: "보통 3판",
+  dilemma: "보통 3판 (판마다 팀 고르기 → 협력/배신)",
+  scale: "보통 3판",
+  hilo: "보통 5판",
+};
+
+function guide(v: AdminView): { todo: string; say?: string } {
+  const m = v.miniView;
+  switch (v.phase) {
+    case "lobby":
+      return {
+        todo: "① 아래에서 게임 구성을 고르세요. ② [스크린 페이지 열기]를 프로젝터에 띄우면 QR이 나와요. ③ 다 들어오면 [룰 설명 슬라이드]로 규칙을 설명하고 [게임 시작]. 처음이면 [연습용 가상 참가자]로 혼자 끝까지 눌러 보세요.",
+        say: "화면의 QR을 찍고 자기 이름으로 들어와 주세요. 한 번 들어온 폰으로만 다시 들어올 수 있어요!",
+      };
+    case "intro":
+      return {
+        todo: `스크린에 라운드 ${v.round} ${v.kindLabel} 규칙이 떠 있어요. 읽어 준 뒤 [게임 시작].`,
+        say: `이번 라운드는 ${v.kindLabel}! 앞 화면 규칙을 같이 읽어 볼게요.${v.mult > 1 ? ` 이번 라운드는 점수가 ${v.mult}배예요!` : ""}`,
+      };
+    case "play":
+      if (!m) return { todo: "[게임 끝 → 순위 입력]을 누르세요." };
+      if (m.open) return { todo: `학생들이 폰으로 입력하고 있어요 (${m.submitted}/${m.total}). 다 들어오면 [입력 마감 → 결과 보기].`, say: "폰에서 입력해 주세요! 곧 마감합니다." };
+      if (!m.step && !m.last) return { todo: `[${m.stage === "team" ? "팀 선택" : "1판"} 입력 열기]를 누르면 폰에 입력 화면이 떠요. ${STEPS_HINT[m.kind]}.` };
+      return { todo: `결과가 스크린에 떴어요. 더 하려면 다음 판 입력을 열고, 충분하면 [게임 끝 → 순위 입력]. (${STEPS_HINT[m.kind]})` };
+    case "rank":
+      return { todo: "미니게임 결과로 순위가 자동으로 들어가 있어요. 확인하고 [순위 확정]." };
+    case "guess":
+      return {
+        todo: "학생들이 폰으로 추측을 내는 시간이에요 (안 내도 돼요). 다 내거나 시간이 끝나면 [추측 마감 → 결과 계산].",
+        say: "한 사람을 골라 그 사람의 마니또 대상과 마니악 대상을 둘 다 맞히면 탈락시킬 수 있어요!",
+      };
+    case "preview":
+      return { todo: "결과가 계산됐어요. 스크린에는 아직 안 보여요. 확인하고 [스크린에 결과 공개].", say: "두구두구… 이번 라운드 결과입니다!" };
+    case "reveal":
+      return {
+        todo: v.shownResult?.over ? "마지막 결과예요. [최종 화면으로]를 누르고 우승자를 발표하세요." : `결과를 읽어 주고${v.manitto ? " (탈락·부활자 발표)" : ""} [라운드 ${v.round + 1} 시작].`,
+        say: "자기 점수를 확인하세요!",
+      };
+    case "ended":
+      return {
+        todo: v.manitto ? "우승자를 발표한 뒤 [마니또·마니악 관계도 공개]로 누가 누구를 도왔는지 보여 주세요." : "우승자를 발표하고 마무리하세요. 수고하셨어요!",
+      };
+  }
+}
+
+function Guide({ v }: { v: AdminView }) {
+  const g = guide(v);
+  return (
+    <section className="rounded-xl border-2 border-accent bg-accent-soft p-4">
+      <div className="text-sm font-bold">지금 할 일</div>
+      <p className="mt-1">{g.todo}</p>
+      {g.say && <p className="mt-2 text-sm text-stone-600">💬 멘트 예시: “{g.say}”</p>}
+    </section>
   );
 }

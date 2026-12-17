@@ -1,7 +1,9 @@
 // 진행 단계 상태 머신과 화면별 데이터. DB와 분리된 순수 함수.
+import { DEFAULT_CONFIG, KIND_RULES, configError, gameSlides, multOf, type Config } from "./config";
 import {
   applyRanking,
   guessError,
+  plainResult,
   randomRoles,
   rankingError,
   resolveGuesses,
@@ -13,7 +15,6 @@ import {
   type RoundResult,
 } from "./engine";
 import {
-  KIND_BY_ROUND,
   KIND_LABEL,
   PUZZLE,
   SCORE_LABEL,
@@ -60,13 +61,23 @@ export type GameState = {
   shownResult: RoundResult | null;
   endingRevealed: boolean;
   mini?: Mini | null;
+  config?: Config; // 예전 게임에는 없음 → 기본 구성
+  slide?: number | null; // 입장 단계에서 스크린에 띄운 룰 슬라이드
   history: string[];
 };
 
-export function newGame(id: string, title: string): GameState {
+export const cfgOf = (s: GameState): Config => ({ ...DEFAULT_CONFIG, ...s.config });
+const opts = (s: GameState) => {
+  const c = cfgOf(s);
+  return { mult: multOf(c, s.round), last: c.kinds.length, roles: c.manitto };
+};
+
+export function newGame(id: string, title: string, config: Config = DEFAULT_CONFIG): GameState {
   return {
     id,
     title,
+    config,
+    slide: null,
     testMode: false,
     round: 0,
     phase: "lobby",
@@ -199,6 +210,21 @@ export function adminAction(s: GameState, a: Action): string | null {
     case "toggleTest":
       s.testMode = !s.testMode;
       return null;
+    case "setConfig": {
+      if (s.phase !== "lobby") return "게임 구성은 시작 전(입장 단계)에만 바꿀 수 있습니다.";
+      const c = { ...cfgOf(s), ...(a.config as Partial<Config>) };
+      const err = configError(c);
+      if (err) return err;
+      s.config = c;
+      s.slide = null;
+      return null;
+    }
+    case "slide": {
+      if (s.phase !== "lobby") return "룰 슬라이드는 입장 단계에서 띄웁니다.";
+      const i = a.index == null ? null : Number(a.index);
+      s.slide = i != null && i >= 0 && i < gameSlides(cfgOf(s)).length ? i : null;
+      return null;
+    }
     case "setDeadline": {
       if (s.phase !== "guess") return "추측 시간에만 설정할 수 있습니다.";
       const min = Number(a.minutes);
@@ -220,7 +246,7 @@ export function adminAction(s: GameState, a: Action): string | null {
       return null;
     }
     case "revealEnding":
-      if (s.phase !== "ended") return "게임 종료 후에 공개할 수 있습니다.";
+      if (s.phase !== "ended" || !cfgOf(s).manitto) return "마니또 버전 게임 종료 후에 공개할 수 있습니다.";
       s.endingRevealed = !s.endingRevealed;
       return null;
     case "undo": {
@@ -237,11 +263,11 @@ export function adminAction(s: GameState, a: Action): string | null {
     }
     case "restart": {
       const keep = s.players.map((p) => ({ ...p, alive: true, revived: false, score: 0 }));
-      Object.assign(s, newGame(s.id, s.title), { testMode: s.testMode, players: keep });
+      Object.assign(s, newGame(s.id, s.title, cfgOf(s)), { testMode: s.testMode, players: keep });
       return null;
     }
     case "wipe":
-      Object.assign(s, newGame(s.id, s.title));
+      Object.assign(s, newGame(s.id, s.title, cfgOf(s)));
       return null;
     case "import": {
       const data = a.state as GameState;
@@ -257,12 +283,12 @@ export function adminAction(s: GameState, a: Action): string | null {
       if (s.phase !== "play") return "게임 진행 단계에서만 바꿀 수 있습니다.";
       if (s.mini && (s.mini.step > 0 || s.mini.open || s.mini.last))
         return "이미 시작한 게임입니다. [게임 처음부터]를 먼저 누르세요.";
-      s.mini = newMini(str("kind") as Kind, aliveIds(s));
+      s.mini = makeMini(s, str("kind") as Kind);
       return null;
     }
     case "miniReset": {
       if (s.phase !== "play" || !s.mini) return "게임 진행 단계에서만 가능합니다.";
-      s.mini = newMini(s.mini.kind, aliveIds(s));
+      s.mini = makeMini(s, s.mini.kind);
       return null;
     }
     case "miniTarget": {
@@ -317,23 +343,38 @@ export function adminAction(s: GameState, a: Action): string | null {
   return "알 수 없는 동작입니다.";
 }
 
+function makeMini(s: GameState, kind: Kind) {
+  const m = newMini(kind, aliveIds(s));
+  m.target = Math.round(cfgOf(s).stopwatchSec * 1000);
+  return m;
+}
+
 function next(s: GameState, a: Action): string | null {
   if (a.from !== s.phase) return "화면이 최신 상태가 아닙니다. 새로고침 후 다시 누르세요.";
+  const c = cfgOf(s);
   switch (s.phase) {
     case "lobby": {
       if (s.players.length < 2) return "플레이어가 2명 이상이어야 합니다.";
-      const errs = rolesErrors(s.players);
-      if (errs.length) return errs[0];
+      if (c.manitto) {
+        if (s.players.length < 3) return "마니또 버전은 3명 이상이어야 합니다.";
+        if (c.autoRoles && rolesErrors(s.players).length) {
+          const roles = randomRoles(s.players.map((p) => p.id));
+          for (const p of s.players) Object.assign(p, roles[p.id]);
+        }
+        const errs = rolesErrors(s.players);
+        if (errs.length) return errs[0];
+      }
       snapshot(s);
       s.round = 1;
       s.phase = "intro";
+      s.slide = null;
       s.shownAlive = Object.fromEntries(s.players.map((p) => [p.id, true]));
       return null;
     }
     case "intro":
       snapshot(s);
       s.phase = "play";
-      s.mini = newMini(KIND_BY_ROUND[s.round - 1] ?? "stopwatch", aliveIds(s));
+      s.mini = makeMini(s, c.kinds[s.round - 1] ?? "stopwatch");
       return null;
     case "play":
       if (s.mini?.open) return "게임 입력을 먼저 마감하세요.";
@@ -345,17 +386,22 @@ function next(s: GameState, a: Action): string | null {
       const err = rankingError(s.players, ranking);
       if (err) return err;
       snapshot(s);
-      const r = applyRanking(s.players, s.round, ranking);
+      const r = applyRanking(s.players, s.round, ranking, opts(s));
       s.players = r.players;
       s.guessOrder = r.guessOrder;
       s.rankings[String(s.round)] = ranking;
       s.logs.push(
         { round: s.round, step: 1, text: `게임 순위: ${ranking.map((id, i) => `${i + 1}등 ${nameOf(s, id)}`).join(", ")}` },
         ...r.logs,
-        { round: s.round, step: 2, text: `추측 판정 순서(누적 순위): ${r.guessOrder.map((id) => nameOf(s, id)).join(" → ")}` },
       );
+      if (!c.manitto) {
+        s.pendingResult = plainResult(s.players, s.round, ranking, c.kinds.length);
+        s.phase = "preview";
+        return null;
+      }
+      s.logs.push({ round: s.round, step: 2, text: `추측 판정 순서(누적 순위): ${r.guessOrder.map((id) => nameOf(s, id)).join(" → ")}` });
       s.guesses[String(s.round)] = {};
-      s.guessDeadline = null;
+      s.guessDeadline = c.guessMinutes > 0 ? Date.now() + c.guessMinutes * 60_000 : null;
       s.phase = "guess";
       return null;
     }
@@ -375,6 +421,7 @@ function next(s: GameState, a: Action): string | null {
         s.rankings[String(s.round)],
         s.guessOrder,
         guesses,
+        opts(s),
       );
       s.players = r.players;
       s.eliminations = r.eliminations;
@@ -466,13 +513,29 @@ const resultView = (s: GameState, r: RoundResult | null) =>
     prizeSplit: r.prizeSplit,
   };
 
+// 라운드 설명(그 라운드 미니게임 룰). 설명 단계에 스크린·폰에 보여 준다.
+function roundInfo(s: GameState) {
+  const c = cfgOf(s);
+  const kind = c.kinds[s.round - 1];
+  return {
+    manitto: c.manitto,
+    rounds: c.kinds.length,
+    mult: s.round ? multOf(c, s.round) : 1,
+    kindLabel: kind ? KIND_LABEL[kind] : null,
+    rules: s.phase === "intro" && kind ? KIND_RULES[kind] : null,
+  };
+}
+
 export function screenView(s: GameState) {
   const showResult = s.phase === "reveal" || s.phase === "ended";
+  const slides = gameSlides(cfgOf(s));
   return {
+    ...roundInfo(s),
     phase: s.phase,
     round: s.round,
     title: s.title,
     testMode: s.testMode,
+    slide: s.phase === "lobby" && s.slide != null ? { ...slides[s.slide], index: s.slide, total: slides.length } : null,
     joined: s.phase === "lobby" ? s.players.map((p) => ({ name: p.name, connected: !!p.token })) : [],
     submitted: s.phase === "guess" ? Object.keys(currentGuesses(s)).length : 0,
     total: s.players.length,
@@ -493,6 +556,7 @@ export function playerView(s: GameState, id: string) {
   const showResult = s.phase === "reveal" || s.phase === "ended";
   const r = showResult ? s.shownResult : null;
   return {
+    ...roundInfo(s),
     phase: s.phase,
     round: s.round,
     title: s.title,
@@ -539,10 +603,15 @@ export function playerView(s: GameState, id: string) {
 
 export function adminView(s: GameState) {
   const { history, ...rest } = s;
+  const c = cfgOf(s);
   return {
     ...rest,
+    ...roundInfo(s),
+    config: c,
+    slides: gameSlides(c),
+    slide: s.slide ?? null,
     canUndo: history.length > 0,
-    rolesErrors: s.phase === "lobby" ? rolesErrors(s.players) : [],
+    rolesErrors: s.phase === "lobby" && c.manitto && !c.autoRoles ? rolesErrors(s.players) : [],
     submittedIds: Object.keys(currentGuesses(s)),
     screenPreview: screenView(s),
     miniView: miniPublic(s),
