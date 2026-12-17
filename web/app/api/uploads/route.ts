@@ -28,5 +28,8 @@ export const POST = handler(async (req) => {
   if (process.env.NODE_ENV === "production") fail(500, "사진 저장소가 설정되지 않았습니다.");
   const flat = name.replace("/", "-");
   await writeFile(path.join(process.cwd(), "public/uploads", flat), Buffer.from(await file.arrayBuffer()));
-  return { url: `${new URL(req.url).origin}/uploads/${flat}` };
+  // 앱 터널로 들어온 요청이면 폰에서 열 수 있게 터널 주소로 돌려준다
+  const host = req.headers.get("x-forwarded-host");
+  const origin = host ? `${req.headers.get("x-forwarded-proto") ?? "http"}://${host}` : new URL(req.url).origin;
+  return { url: `${origin}/uploads/${flat}` };
 });
