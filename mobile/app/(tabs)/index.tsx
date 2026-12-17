@@ -8,7 +8,7 @@ import { PostCard } from '@/components/post-card';
 import { useMe, useSession } from '@/components/session';
 import { Empty, Loading, T } from '@/components/ui';
 import { api, type Community } from '@/lib/api';
-import { useColors } from '@/lib/colors';
+import { setThemeMode, useColors, useDark } from '@/lib/colors';
 import { todayKst } from '@/lib/format';
 import { useFeed } from '@/lib/use-feed';
 
@@ -28,6 +28,7 @@ function dayLabel(day: string) {
 
 export default function Home() {
   const c = useColors();
+  const dark = useDark();
   const me = useMe();
   const { communityId, setCommunityId, refresh } = useSession();
   const [info, setInfo] = useState<Community | null>(null);
@@ -159,6 +160,10 @@ export default function Home() {
           <T size={18} bold numberOfLines={1}>
             {current?.name ?? '성경나눔장소'} ▾
           </T>
+        </Pressable>
+        {/* 라이트·다크 바로 바꾸기 (설정의 화면 모드와 같은 값) */}
+        <Pressable onPress={() => setThemeMode(dark ? 'light' : 'dark')} hitSlop={10} style={{ marginRight: 18 }} accessibilityLabel={dark ? '라이트 모드로' : '다크 모드로'}>
+          <MaterialCommunityIcons name={dark ? 'weather-sunny' : 'weather-night'} size={24} color={c.text} />
         </Pressable>
         <Pressable onPress={() => router.push('/notifications')} hitSlop={10}>
           <MaterialCommunityIcons name="bell-outline" size={24} color={c.text} />
