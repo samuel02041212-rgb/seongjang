@@ -53,11 +53,6 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
       "eas": {
         "projectId": "189599c7-1581-4599-9df5-5cfe9060f4e3"
       }
