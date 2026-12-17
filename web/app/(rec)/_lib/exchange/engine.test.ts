@@ -100,6 +100,8 @@ test("6일 전체: 종가는 시나리오 등락률(+속보)대로, 배당은 �
 
 test("시나리오 5개: 형식이 맞고, 진행자가 골라서 끝까지 돌아간다", () => {
   assert.equal(SCENARIOS.length, 5);
+  const names = SCENARIOS.flatMap((sc) => sc.stocks.map((st) => st.name));
+  assert.equal(new Set(names).size, 50); // 시나리오마다 종목이 전부 다르다
   for (const [n, sc] of SCENARIOS.entries()) {
     const ids = sc.stocks.map((st) => st.id);
     assert.ok(sc.title && sc.summary);
