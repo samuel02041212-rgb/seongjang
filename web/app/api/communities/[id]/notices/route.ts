@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { body, fail, handler } from "@/lib/api";
+import { body, handler } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { requireManager, requireMember } from "@/lib/communities";
 import { prisma } from "@/lib/prisma";
@@ -23,11 +23,10 @@ const schema = z.object({
   images: z.array(z.string().url()).max(4, "사진은 4장까지 올릴 수 있어요.").default([]),
 });
 
-/** 공지 작성 (출시 땐 성장만, 임원·관리자) */
+/** 공지 작성 (공동체는 대표, 성경나눔장소는 임원·관리자) */
 export const POST = handler(async (req, { id }) => {
   const user = await requireUser(req);
-  const c = await requireManager(user, id);
-  if (!c.isDefault) fail(403, "공지는 기본 공동체만 쓸 수 있습니다.");
+  await requireManager(user, id);
   const input = await body(req, schema);
   await prisma.notice.create({ data: { ...input, communityId: id, authorId: user.id } });
 });

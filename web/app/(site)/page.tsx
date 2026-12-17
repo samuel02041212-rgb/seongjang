@@ -29,15 +29,14 @@ type Open = { notice: boolean; passage: boolean };
 const OPEN_KEY = "home-open";
 const CLOSED: Open = { notice: false, passage: false };
 
-/** 접는 칸의 제목 줄 */
-function FoldHead({ label, title, open, onClick }: { label: string; title: string; open: boolean; onClick: () => void }) {
+/** 접는 칸의 제목 줄 (한 줄: 아이콘 · 이름 · 제목) */
+function FoldHead({ icon, label, title, open, onClick }: { icon: string; label: string; title: string; open: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-expanded={open} className="flex w-full items-center gap-3 p-5 text-left">
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold text-muted">{label}</span>
-        <span className="block truncate text-lg font-bold text-ink">{title}</span>
-      </span>
-      <span className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>
+    <button type="button" onClick={onClick} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-3 text-left text-[15px]">
+      <span aria-hidden>{icon}</span>
+      <span className="shrink-0 text-muted">{label}</span>
+      <span className="min-w-0 flex-1 truncate font-semibold text-ink">{title}</span>
+      <span className={`text-xs text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>
         ▾
       </span>
     </button>
@@ -131,34 +130,31 @@ export default function Home() {
       </main>
 
       <aside className={hasSide ? "hidden lg:block" : "hidden"}>
-        <div className="sticky top-22 flex max-h-[calc(100vh-6rem)] flex-col gap-4 overflow-y-auto pb-6">
+        <div className="sticky top-22 flex max-h-[calc(100vh-6rem)] flex-col gap-2 overflow-y-auto pb-6">
           {/* 공지 → 본문 순서. 제목 줄을 눌러 열고 닫는다 (마지막 상태를 기억) */}
           {info?.notice ? (
-            <section className="rounded-2xl border border-line bg-surface">
-              <FoldHead label="공지" title={`📢 ${info.notice.title}`} open={open.notice} onClick={() => toggle("notice")} />
+            <section className="border border-line bg-surface">
+              <FoldHead icon="📢" label="공지" title={info.notice.title} open={open.notice} onClick={() => toggle("notice")} />
               {open.notice ? (
-                <div className="px-5 pb-5">
+                <div className="flex flex-col gap-2 px-4 pb-4">
                   {info.notice.body ? <p className="whitespace-pre-wrap text-sm text-muted">{info.notice.body}</p> : null}
-                  {info.notice.images.length ? (
-                    <div className="mt-3 grid grid-cols-2 gap-1">
-                      {info.notice.images.map((url, i) => (
-                        <button key={url} type="button" onClick={() => setPhoto(i)} className="aspect-square">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={url} alt="" className="size-full object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
+                  {/* 사진은 자르지 않고 원래 비율 그대로 */}
+                  {info.notice.images.map((url, i) => (
+                    <button key={url} type="button" onClick={() => setPhoto(i)} className="block">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="h-auto w-full" />
+                    </button>
+                  ))}
                 </div>
               ) : null}
             </section>
           ) : null}
 
           {info?.todayPassage ? (
-            <section className="rounded-2xl bg-accent-soft">
-              <FoldHead label={passageTitle} title={`📖 ${info.todayPassage.label}`} open={open.passage} onClick={() => toggle("passage")} />
+            <section className="bg-accent-soft">
+              <FoldHead icon="📖" label={passageTitle} title={info.todayPassage.label} open={open.passage} onClick={() => toggle("passage")} />
               {open.passage ? (
-                <div className="px-5 pb-5">
+                <div className="px-4 pb-4">
                   <PassageText refKey={info.todayPassage.ref} className="text-[15px]" />
                   <Link
                     href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`}

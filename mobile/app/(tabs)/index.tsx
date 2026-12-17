@@ -40,18 +40,15 @@ function FoldHead(p: {
 }) {
   const c = useColors();
   const color = p.onAccent ? c.onAccent : c.text;
+  // 한 줄: 아이콘 · 이름 · 제목
   return (
-    <Pressable onPress={p.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14 }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: p.onAccent ? c.onAccent : c.muted, fontSize: 12, fontWeight: '600' }}>{p.label}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <MaterialCommunityIcons name={p.icon} size={17} color={color} />
-          <Text numberOfLines={1} style={{ color, fontSize: 16, fontWeight: '700', flex: 1 }}>
-            {p.title}
-          </Text>
-        </View>
-      </View>
-      <MaterialCommunityIcons name={p.open ? 'chevron-up' : 'chevron-down'} size={22} color={color} />
+    <Pressable onPress={p.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 10 }}>
+      <MaterialCommunityIcons name={p.icon} size={16} color={color} />
+      <Text style={{ color: p.onAccent ? c.onAccent : c.muted, fontSize: 14, opacity: p.onAccent ? 0.75 : 1 }}>{p.label}</Text>
+      <Text numberOfLines={1} style={{ color, fontSize: 14, fontWeight: '700', flex: 1 }}>
+        {p.title}
+      </Text>
+      <MaterialCommunityIcons name={p.open ? 'chevron-up' : 'chevron-down'} size={18} color={color} />
     </Pressable>
   );
 }
@@ -136,7 +133,7 @@ export default function Home() {
     <View>
       {/* 공지 → 본문 순서. 제목 줄을 눌러 열고 닫는다 */}
       {info?.notice ? (
-        <View style={{ marginHorizontal: 12, marginTop: 12, backgroundColor: c.card }}>
+        <View style={{ marginHorizontal: 12, marginTop: 10, backgroundColor: c.card }}>
           <FoldHead label="공지" icon="bullhorn-outline" title={info.notice.title} open={open.notice} onPress={() => toggle('notice')} />
           {open.notice ? (
             <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>
@@ -153,7 +150,7 @@ export default function Home() {
         </View>
       ) : null}
       {info?.todayPassage ? (
-        <View style={{ marginHorizontal: 12, marginTop: 8, backgroundColor: c.accent }}>
+        <View style={{ marginHorizontal: 12, marginTop: 6, backgroundColor: c.accent }}>
           <FoldHead
             label={date && date !== today ? `${dayLabel(date)} 본문` : '오늘의 본문'}
             icon="book-open-variant"

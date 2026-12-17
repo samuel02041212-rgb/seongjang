@@ -26,18 +26,16 @@ async function fetchAll(id: string, today: string) {
     `/api/communities/${id}/passages?from=${today}&to=${addDays(today, DAYS - 1)}`,
   );
   if (!info.canManage) return { info, passages, requests: [], members: [], notices: [] };
-  if (info.isDefault) {
-    const { notices } = await api<{ notices: Notice[] }>(`/api/communities/${id}/notices`);
-    return { info, passages, requests: [], members: [], notices };
-  }
+  const { notices } = await api<{ notices: Notice[] }>(`/api/communities/${id}/notices`);
+  if (info.isDefault) return { info, passages, requests: [], members: [], notices };
   const [r, m] = await Promise.all([
     api<{ requests: Request[] }>(`/api/communities/${id}/requests`),
     api<{ members: Author[] }>(`/api/communities/${id}/members`),
   ]);
-  return { info, passages, requests: r.requests, members: m.members, notices: [] };
+  return { info, passages, requests: r.requests, members: m.members, notices };
 }
 
-/** 성장 공지 쓰기·지우기 (임원·관리자) */
+/** 공지 쓰기·지우기 (대표, 성경나눔장소는 임원·관리자) */
 function Notices({ id, notices, onChange }: { id: string; notices: Notice[]; onChange: () => void }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -262,9 +260,9 @@ export default function ManageCommunity({ params }: { params: Promise<{ id: stri
             <p className="text-muted">대기 중인 신청이 없어요.</p>
           )}
         </Section>
-      ) : (
-        <Notices id={id} notices={notices} onChange={() => void load()} />
-      )}
+      ) : null}
+
+      <Notices id={id} notices={notices} onChange={() => void load()} />
 
       <Section title={`날짜별 본문 (앞으로 ${DAYS}일)`}>
         <p className="mb-2 text-sm text-muted">비워 두고 저장하면 그날 본문이 지워져요. 앱에서는 오늘 본문만 바꿀 수 있어요.</p>
