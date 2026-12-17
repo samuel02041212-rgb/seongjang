@@ -12,7 +12,7 @@ import {
   sellProceeds,
   type Shock,
 } from "./engine";
-import { SCENARIO, type Breaking, type Scenario } from "./scenario";
+import { SCENARIO, SCENARIOS, type Breaking, type Scenario } from "./scenario";
 
 export type Phase = "lobby" | "pre" | "open" | "closed" | "ended";
 
@@ -380,8 +380,8 @@ export function adminAction(s: GameState, a: Action, now: number): string | null
       return buyInfo(s, str("id"), str("item") as Item, str("stock"), now);
     case "scenario": {
       if (s.phase !== "lobby") return "시나리오는 입장 단계에서만 바꿀 수 있습니다.";
-      const sc = a.scenario as Scenario;
-      if (!sc?.stocks?.length || !sc?.days?.length) return "올바른 시나리오가 아닙니다.";
+      const sc = SCENARIOS[Number(a.index)];
+      if (!sc) return "없는 시나리오입니다.";
       Object.assign(s, newGame(s.id, s.title, sc), { players: s.players, testMode: s.testMode });
       return null;
     }
@@ -524,6 +524,8 @@ export function adminView(s: GameState, now: number) {
     standings: standings(s, m.prices),
     trades: s.trades.slice(-60).reverse().map((t) => ({ ...t, player: names.get(t.player) ?? "?", stock: stockOf(s, t.stock)?.name ?? t.stock })),
     scenario: s.scenario,
+    scenarios: SCENARIOS.map(({ title, summary }) => ({ title: title!, summary: summary! })),
+    scenarioNo: Math.max(0, SCENARIOS.findIndex((sc) => sc.title === s.scenario.title)), // 제목 없는 예전 게임은 시나리오 1
     sold: s.sold,
   };
 }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { STEPS, buyCost, maxBuy, priceLimits, pricePath, roundTick, sellProceeds, tickSize } from "./engine";
 import { adminAction, buyInfo, joinAction, newGame, order, playerView, screenView, tickAt, type GameState } from "./game";
-import { SCENARIO } from "./scenario";
+import { SCENARIO, SCENARIOS } from "./scenario";
 
 test("호가 단위와 상·하한가", () => {
   assert.equal(tickSize(1_999), 1);
@@ -96,6 +96,37 @@ test("6일 전체: 종가는 시나리오 등락률(+속보)대로, 배당은 �
     adminAction(s, { type: "next", from: "closed" }, 0);
   }
   assert.equal(s.phase, "ended");
+});
+
+test("시나리오 5개: 형식이 맞고, 진행자가 골라서 끝까지 돌아간다", () => {
+  assert.equal(SCENARIOS.length, 5);
+  for (const [n, sc] of SCENARIOS.entries()) {
+    const ids = sc.stocks.map((st) => st.id);
+    assert.ok(sc.title && sc.summary);
+    assert.equal(sc.days.length, 6, sc.title);
+    for (const [i, d] of sc.days.entries()) {
+      const where: string = `${sc.title} ${i + 1}일`;
+      assert.deepEqual(Object.keys(d.moves).sort(), [...ids].sort(), where);
+      assert.equal(d.news.length, 3, where);
+      assert.equal(d.rumors.length, 4, where);
+      assert.ok(d.rumors.some((r) => r.real) && d.rumors.some((r) => !r.real), where);
+      assert.ok(d.recap && (i === 0 || d.disclosure), where);
+      for (const b of d.breaking) assert.ok(ids.includes(b.stock) && b.tick >= 0 && b.tick < STEPS, where);
+      for (const id of ids) {
+        const shock = d.breaking.filter((b) => b.stock === id).reduce((x, b) => x * (1 + b.pct / 100), 1);
+        const pct = ((1 + d.moves[id] / 100) * shock - 1) * 100;
+        assert.ok(Math.abs(pct) < 30, `${where} ${id} ${pct}`); // 상·하한가에 안 걸리게
+      }
+    }
+    assert.equal(sc.days.filter((d) => d.dividends).length, 1, sc.title);
+
+    const s = game();
+    assert.equal(adminAction(s, { type: "scenario", index: n }, 0), null);
+    assert.equal(s.scenario.title, sc.title);
+    adminAction(s, { type: "next", from: "lobby" }, 0);
+    for (let d = 1; d <= 6; d++) for (const from of ["pre", "open", "closed"]) adminAction(s, { type: "next", from }, 0);
+    assert.equal(s.phase, "ended", sc.title);
+  }
 });
 
 test("VI: 10% 이상 속보 뒤 3틱 거래 정지", () => {

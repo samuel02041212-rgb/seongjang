@@ -97,7 +97,7 @@ export function PlayerApp({ v, onOrder, onInfo }: { v: PlayerView; onOrder: OnOr
         {v.flashes[0] && <div className="mt-2 truncate rounded bg-red-50 px-2 py-1 text-sm font-semibold text-red-700">{v.flashes[0]}</div>}
       </header>
 
-      <main className="flex-1 p-3 pb-24">
+      <main className="flex-1 p-3">
         {v.phase === "lobby" && <Card>곧 시작합니다. 시드머니 {won(v.me.cash)}원이 들어 있어요.</Card>}
         {(v.phase === "closed" || v.phase === "ended") && <DayResult v={v} />}
         {v.phase === "pre" && <News v={v} />}
@@ -107,7 +107,7 @@ export function PlayerApp({ v, onOrder, onInfo }: { v: PlayerView; onOrder: OnOr
         {tab === "infos" && <Infos v={v} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-stone-200 bg-white text-sm">
+      <nav className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] text-sm">
         {(
           [
             ["market", "시세"],

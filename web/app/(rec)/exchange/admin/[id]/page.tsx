@@ -55,7 +55,7 @@ export default function AdminPage({ params }: { params: Promise<{ id: string }> 
           {v.phase === "open" && <BreakingForm v={v} act={act} />}
           <Players v={v} act={act} onPeek={setPeek} />
           <Trades v={v} />
-          {v.phase === "lobby" && <ScenarioEditor v={v} act={act} />}
+          {v.phase === "lobby" && <ScenarioPicker v={v} act={act} />}
         </main>
         <aside className="flex flex-col gap-4">
           <MarketTable v={v} />
@@ -352,34 +352,27 @@ function Trades({ v }: { v: AdminView }) {
   );
 }
 
-function ScenarioEditor({ v, act }: { v: AdminView; act: Act }) {
-  const [text, setText] = useState(() => JSON.stringify(v.scenario, null, 2));
-  const [open, setOpen] = useState(false);
+function ScenarioPicker({ v, act }: { v: AdminView; act: Act }) {
   return (
     <section className="rounded-xl border border-stone-200 p-3">
-      <button className="font-bold underline" onClick={() => setOpen((x) => !x)}>
-        시나리오 편집 (입장 단계에서만)
-      </button>
-      {open && (
-        <>
-          <p className="my-2 text-xs text-stone-500">
-            stocks: 종목(id, 이름, 업종, 시작가, 변동성) · days: 일차별 뉴스, 등락률(moves), 장중 자동 속보(breaking, tick 0~59), 찌라시(real=진짜 여부), 공시, 배당, 마감 해설
-          </p>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} className="h-96 w-full rounded-lg border border-stone-300 p-2 font-mono text-xs" />
+      <h2 className="font-bold">시나리오 선택 (입장 단계에서만)</h2>
+      <p className="mb-2 text-xs text-stone-500">6일 동안의 뉴스·주가 흐름이 정해진 이야기입니다. 내용은 진행자만 보고 참가자에게는 말하지 마세요.</p>
+      <div className="flex flex-col gap-2">
+        {v.scenarios.map((sc, i) => (
           <button
-            className={btn}
-            onClick={() => {
-              try {
-                void act({ type: "scenario", scenario: JSON.parse(text) }, "이 시나리오로 바꿀까요? (시세가 처음으로 돌아갑니다)");
-              } catch {
-                alert("JSON 형식이 올바르지 않습니다.");
-              }
-            }}
+            key={sc.title}
+            disabled={i === v.scenarioNo}
+            onClick={() => void act({ type: "scenario", index: i }, `시나리오 ${i + 1} '${sc.title}'로 바꿀까요?`)}
+            className={`rounded-lg border-2 px-3 py-2 text-left ${i === v.scenarioNo ? "border-stone-900 bg-accent-soft" : "border-stone-200 hover:border-stone-400"}`}
           >
-            적용
+            <b>
+              시나리오 {i + 1} · {sc.title}
+            </b>
+            {i === v.scenarioNo && <span className="ml-2 text-xs font-semibold">선택됨</span>}
+            <div className="text-sm text-stone-600">{sc.summary}</div>
           </button>
-        </>
-      )}
+        ))}
+      </div>
     </section>
   );
 }

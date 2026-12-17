@@ -1,4 +1,4 @@
-// 기본 시나리오: 가상 상장사 10개, 6거래일. 관리자 화면에서 JSON으로 고칠 수 있다.
+// 시나리오 5개: 같은 가상 상장사 10개, 각 6거래일. 진행자는 입장 단계에서 하나를 고른다.
 
 export type Stock = { id: string; name: string; sector: string; price: number; vol: number };
 export type Breaking = { tick: number; stock: string; pct: number; text: string };
@@ -11,10 +11,9 @@ export type Day = {
   dividends?: Record<string, number>; // 장 마감 때 1주당 배당금(세전)
   recap: string; // 장 마감 해설
 };
-export type Scenario = { stocks: Stock[]; days: Day[] };
+export type Scenario = { title?: string; summary?: string; stocks: Stock[]; days: Day[] };
 
-export const SCENARIO: Scenario = {
-  stocks: [
+const STOCKS: Stock[] = [
     { id: "nuri", name: "누리반도체", sector: "반도체", price: 72_400, vol: 0.004 },
     { id: "haneul", name: "하늘배터리", sector: "2차전지", price: 384_500, vol: 0.005 },
     { id: "saebit", name: "새빛바이오", sector: "바이오", price: 41_250, vol: 0.007 },
@@ -25,7 +24,16 @@ export const SCENARIO: Scenario = {
     { id: "bada", name: "바다중공업", sector: "조선", price: 11_350, vol: 0.004 },
     { id: "deundeun", name: "든든금융", sector: "은행", price: 8_420, vol: 0.002 },
     { id: "teojeon", name: "터전건설", sector: "건설", price: 3_215, vol: 0.004 },
-  ],
+];
+
+const DIV = { deundeun: 250, hankki: 1_500 };
+const DIV_TEXT = "든든금융 1주당 250원, 한끼식품 1주당 1,500원 배당";
+const DIV_RECAP = "장 마감 때 든든금융·한끼식품 보유자에게 배당금이 들어왔습니다(세금 15.4% 제외).";
+
+export const SCENARIO: Scenario = {
+  title: "AI 열풍과 바이오 반전",
+  summary: "AI 투자로 반도체가 뜨고, 바이오가 임상 실패로 폭락했다가 마지막 날 반등",
+  stocks: STOCKS,
   days: [
     {
       news: [
@@ -115,3 +123,356 @@ export const SCENARIO: Scenario = {
     },
   ],
 };
+
+const OIL_SHOCK: Scenario = {
+  title: "유가 쇼크",
+  summary: "중동 분쟁으로 기름값이 폭등해 항공이 무너지고 배터리·조선이 뜨다가, 휴전으로 뒤집히는 6일",
+  stocks: STOCKS,
+  days: [
+    {
+      news: ["중동 지역 긴장 고조… 유가 배럴당 85달러", "여름 휴가철 항공권 예약 증가", "픽셀게임즈 신작 사전예약 시작"],
+      moves: { nuri: 0.8, haneul: 1.2, saebit: 0.5, pixel: 2.5, byeol: -0.6, pureun: 3.5, hankki: 0.2, bada: 1, deundeun: 0.3, teojeon: -0.4 },
+      breaking: [{ tick: 40, stock: "pureun", pct: -6, text: "[속보] 중동 산유국 간 무력 충돌… 유가 급등" }],
+      rumors: [
+        { text: "중동 분쟁이 커져서 기름값이 폭등한다더라", real: true },
+        { text: "푸른항공 여름 실적이 사상 최대라더라", real: false },
+        { text: "픽셀게임즈 사전예약이 100만을 넘었다더라", real: true },
+        { text: "든든금융이 지점을 절반이나 닫는다더라", real: false },
+      ],
+      disclosure: "",
+      recap: "휴가철 기대감에 오르던 푸른항공이 장 막판 중동 충돌 속보에 상승분을 반납했습니다. 픽셀게임즈는 사전예약 흥행으로 올랐습니다.",
+    },
+    {
+      news: ["국제 유가 하루 만에 12% 폭등", "조선 업계 'LNG선 특수' 기대", "전기차 문의 급증… 기름값 부담에"],
+      moves: { nuri: -2.5, haneul: 7, saebit: -1, pixel: 1.5, byeol: -2, pureun: -14, hankki: -3, bada: 9, deundeun: 0.5, teojeon: -3 },
+      breaking: [{ tick: 25, stock: "bada", pct: 6, text: "[속보] 바다중공업, 유럽 선사와 LNG 운반선 6척 계약" }],
+      rumors: [
+        { text: "기름값이 오르면 전기차 배터리주가 뜬다더라", real: true },
+        { text: "푸른항공이 항공권 값을 두 배로 올린다더라", real: false },
+        { text: "바다중공업이 LNG선을 또 수주한다더라", real: true },
+        { text: "한끼식품이 공장 문을 닫는다더라", real: false },
+      ],
+      disclosure: "바다중공업: LNG 운반선 6척 수주 · 푸른항공: 유류할증료 최고 단계 적용",
+      recap: "유가 폭등으로 연료비 부담이 큰 푸른항공이 급락했습니다. 전기차 기대에 하늘배터리, LNG선 수주로 바다중공업이 크게 올랐습니다.",
+    },
+    {
+      news: ["정부, 유류세 인하 검토", "원자재값 상승에 식품 업계 가격 인상", "픽셀게임즈 신작 오늘 출시"],
+      moves: { nuri: 1, haneul: 3, saebit: 2, pixel: 15, byeol: 1.5, pureun: -4, hankki: 5, bada: 3, deundeun: 0.5, teojeon: -1.5 },
+      breaking: [{ tick: 30, stock: "pixel", pct: -8, text: "[속보] 픽셀게임즈 신작, 출시 직후 서버 장애" }],
+      rumors: [
+        { text: "픽셀게임즈 신작 서버가 불안하다더라", real: true },
+        { text: "한끼식품이 제품 값을 올린다더라", real: true },
+        { text: "누리반도체 공장에 불이 났다더라", real: false },
+        { text: "정부가 항공사에 돈을 지원한다더라", real: false },
+      ],
+      disclosure: "한끼식품: 주요 제품 가격 8% 인상 · 픽셀게임즈: 신작 출시",
+      recap: "픽셀게임즈 신작이 큰 인기를 끌었지만 서버 장애로 상승폭이 줄었습니다. 가격을 올린 한끼식품도 올랐습니다.",
+    },
+    {
+      news: ["산유국 휴전 협상 시작", "든든금융·한끼식품 오늘 배당 기준일", "해외여행 수요 회복세"],
+      moves: { nuri: 2, haneul: -2, saebit: 1, pixel: 3, byeol: 2, pureun: 6, hankki: 0.5, bada: -1.5, deundeun: 1, teojeon: 1.5 },
+      breaking: [{ tick: 45, stock: "pureun", pct: 9, text: "[속보] 중동 산유국, 휴전 합의 임박" }],
+      rumors: [
+        { text: "곧 휴전한다더라", real: true },
+        { text: "든든금융이 배당을 두 배로 준다더라", real: false },
+        { text: "푸른항공이 바닥을 쳤다더라", real: true },
+        { text: "하늘배터리가 공장을 해외로 옮긴다더라", real: false },
+      ],
+      disclosure: `${DIV_TEXT} · 중동 휴전 협상 시작`,
+      dividends: DIV,
+      recap: `휴전 기대감에 많이 떨어졌던 푸른항공이 반등했습니다. ${DIV_RECAP}`,
+    },
+    {
+      news: ["중동 휴전 공식 발표", "국제 유가 20% 급락", "여름 성수기 항공권 매진 행렬"],
+      moves: { nuri: 3, haneul: -8, saebit: 1.5, pixel: 2, byeol: 3, pureun: 18, hankki: 1, bada: -6, deundeun: 0.5, teojeon: 2 },
+      breaking: [{ tick: 20, stock: "haneul", pct: -5, text: "[속보] 유가 급락에 전기차 보조금 축소 검토" }],
+      rumors: [
+        { text: "기름값이 내려가면 항공주가 날아간다더라", real: true },
+        { text: "바다중공업 LNG선 계약이 취소된다더라", real: false },
+        { text: "새빛바이오 신약이 곧 허가난다더라", real: true },
+        { text: "별빛엔터 멤버가 탈퇴한다더라", real: false },
+      ],
+      disclosure: "중동 휴전 공식 발표 · 푸른항공: 여름 성수기 예약률 98%",
+      recap: "휴전으로 유가가 급락하자 푸른항공이 폭등했습니다. 반대로 유가 덕에 올랐던 하늘배터리와 바다중공업은 떨어졌습니다.",
+    },
+    {
+      news: ["새빛바이오 신약 허가 결과 오늘 발표", "반도체 수출 4개월 연속 증가", "건설 경기 회복 기대"],
+      moves: { nuri: 6, haneul: 1, saebit: 14, pixel: -2, byeol: 1, pureun: 3, hankki: 0.5, bada: 1, deundeun: 0.8, teojeon: 4 },
+      breaking: [{ tick: 30, stock: "saebit", pct: 8, text: "[속보] 새빛바이오 신약, 국내 허가 획득" }],
+      rumors: [
+        { text: "새빛바이오 신약이 허가를 받는다더라", real: true },
+        { text: "누리반도체 수출이 계속 늘고 있다더라", real: true },
+        { text: "푸른항공이 다시 폭락한다더라", real: false },
+        { text: "터전건설이 부도난다더라", real: false },
+      ],
+      disclosure: "새빛바이오: 신약 국내 허가 획득 · 누리반도체: 수출 실적 호조",
+      recap: "마지막 날 새빛바이오가 신약 허가로 급등했습니다. 기름값 하나가 항공·조선·배터리의 운명을 뒤집은 6일이었습니다.",
+    },
+  ],
+};
+
+const K_CULTURE: Scenario = {
+  title: "K-컬처 돌풍",
+  summary: "엔터·게임·식품이 해외 열풍으로 치솟다가 거품이 꺼지고, 실적 좋은 회사가 마지막에 웃는 6일",
+  stocks: STOCKS,
+  days: [
+    {
+      news: ["별빛엔터 걸그룹, 해외 차트 진입", "정부, 콘텐츠 산업 지원 확대", "반도체 업황 보합"],
+      moves: { nuri: 0.3, haneul: -0.5, saebit: 1, pixel: 4, byeol: 8, pureun: 1.5, hankki: 2, bada: -0.5, deundeun: 0.2, teojeon: 0.5 },
+      breaking: [{ tick: 35, stock: "byeol", pct: 4, text: "[속보] 별빛엔터 걸그룹, 미국 빌보드 차트 진입" }],
+      rumors: [
+        { text: "별빛엔터 걸그룹이 미국 TV쇼에 나간다더라", real: true },
+        { text: "픽셀게임즈가 해외 회사에 팔린다더라", real: false },
+        { text: "한끼식품 라면이 해외에서 품절이라더라", real: true },
+        { text: "누리반도체가 직원을 줄인다더라", real: false },
+      ],
+      disclosure: "",
+      recap: "K-컬처 열풍에 별빛엔터와 픽셀게임즈가 강세였습니다. 해외에서 K-푸드가 인기를 끌며 한끼식품도 올랐습니다.",
+    },
+    {
+      news: ["별빛엔터 월드투어 발표", "외국인 관광객 사상 최대", "한끼식품 해외 매출 급증"],
+      moves: { nuri: -1, haneul: 0.5, saebit: -2, pixel: 6, byeol: 13, pureun: 7, hankki: 6, bada: 0.5, deundeun: 0.3, teojeon: 0.8 },
+      breaking: [{ tick: 28, stock: "pureun", pct: 4, text: "[속보] 외국인 관광객 몰려 국제선 증편" }],
+      rumors: [
+        { text: "별빛엔터 월드투어가 전석 매진이라더라", real: true },
+        { text: "픽셀게임즈가 곧 대작을 공개한다더라", real: true },
+        { text: "하늘배터리 사장이 바뀐다더라", real: false },
+        { text: "새빛바이오가 임상을 중단했다더라", real: false },
+      ],
+      disclosure: "별빛엔터: 월드투어 20개 도시 확정 · 한끼식품: 해외 매출 전년 대비 60% 증가",
+      recap: "월드투어 발표에 별빛엔터가 급등했습니다. 관광객이 몰리며 푸른항공, 해외 매출이 늘어난 한끼식품도 크게 올랐습니다.",
+    },
+    {
+      news: ["픽셀게임즈 K-컬처 신작 공개", "증권가 \"엔터주 너무 올랐다\" 경고", "메모리 반도체 가격 반등"],
+      moves: { nuri: 4, haneul: 1, saebit: 0.5, pixel: 12, byeol: -3, pureun: 1, hankki: -1, bada: 1.5, deundeun: 0.5, teojeon: -0.5 },
+      breaking: [{ tick: 20, stock: "pixel", pct: 6, text: "[속보] 픽셀게임즈 신작, 공개 하루 만에 사전예약 200만" }],
+      rumors: [
+        { text: "픽셀게임즈 신작 사전예약이 대박이라더라", real: true },
+        { text: "별빛엔터가 너무 올라서 큰손들이 판다더라", real: true },
+        { text: "푸른항공 비행기가 고장 났다더라", real: false },
+        { text: "든든금융이 엔터 회사를 산다더라", real: false },
+      ],
+      disclosure: "픽셀게임즈: 신작 '하늘섬' 공개 · 누리반도체: 메모리 가격 상승",
+      recap: "신작 공개로 픽셀게임즈가 급등했습니다. 별빛엔터는 너무 올랐다는 경고에 쉬어 갔습니다.",
+    },
+    {
+      news: ["든든금융·한끼식품 오늘 배당 기준일", "별빛엔터 걸그룹 재계약 시기 다가와", "한국은행 금리 동결"],
+      moves: { nuri: 1.5, haneul: 2, saebit: 1, pixel: -4, byeol: -6, pureun: -1, hankki: 0.5, bada: 1, deundeun: 0.8, teojeon: 1 },
+      breaking: [{ tick: 40, stock: "byeol", pct: -10, text: "[속보] 별빛엔터 걸그룹 멤버 2명, 재계약 거부설" }],
+      rumors: [
+        { text: "별빛엔터 멤버들이 재계약을 안 한다더라", real: true },
+        { text: "픽셀게임즈 신작 출시가 늦어진다더라", real: true },
+        { text: "한끼식품이 배당을 안 준다더라", real: false },
+        { text: "바다중공업이 큰 배를 수주한다더라", real: false },
+      ],
+      disclosure: `${DIV_TEXT} · 별빛엔터: 소속 그룹 재계약 협상 중`,
+      dividends: DIV,
+      recap: `재계약 거부설에 별빛엔터가 급락했습니다. ${DIV_RECAP}`,
+    },
+    {
+      news: ["별빛엔터 오늘 공식 입장 발표", "픽셀게임즈 신작 출시 연기설", "배터리 수출 회복"],
+      moves: { nuri: 2, haneul: 5, saebit: 3, pixel: -15, byeol: -12, pureun: -3, hankki: -2, bada: 2, deundeun: 0.5, teojeon: 1.5 },
+      breaking: [{ tick: 25, stock: "pixel", pct: -6, text: "[속보] 픽셀게임즈 신작, 출시 3개월 연기 확정" }],
+      rumors: [
+        { text: "별빛엔터 멤버 탈퇴가 사실이라더라", real: true },
+        { text: "하늘배터리가 수출 계약을 했다더라", real: true },
+        { text: "픽셀게임즈 신작이 앞당겨진다더라", real: false },
+        { text: "푸른항공 조종사들이 파업한다더라", real: false },
+      ],
+      disclosure: "별빛엔터: 멤버 2명 전속계약 종료 · 픽셀게임즈: 신작 출시 연기",
+      recap: "거품이 꺼진 날. 멤버 탈퇴가 확정된 별빛엔터와 신작이 미뤄진 픽셀게임즈가 크게 떨어졌습니다. 조용하던 하늘배터리는 올랐습니다.",
+    },
+    {
+      news: ["반도체 수출 사상 최대", "별빛엔터 새 그룹 데뷔 예고", "바이오 업계 기술수출 잇따라"],
+      moves: { nuri: 8, haneul: 3, saebit: 9, pixel: 2, byeol: 5, pureun: 1, hankki: 1, bada: 2, deundeun: 0.5, teojeon: 1 },
+      breaking: [{ tick: 35, stock: "nuri", pct: 5, text: "[속보] 누리반도체, 해외 빅테크와 장기 공급계약" }],
+      rumors: [
+        { text: "누리반도체가 큰 계약을 맺는다더라", real: true },
+        { text: "새빛바이오가 기술수출을 한다더라", real: true },
+        { text: "별빛엔터가 문을 닫는다더라", real: false },
+        { text: "한끼식품 대표가 회사를 떠난다더라", real: false },
+      ],
+      disclosure: "누리반도체: 장기 공급계약 체결 · 새빛바이오: 기술수출 계약 · 별빛엔터: 신인 그룹 데뷔 확정",
+      recap: "마지막 날엔 실적이 탄탄한 누리반도체와 새빛바이오가 올랐습니다. 유행을 타고 오른 주식은 빨리 떨어질 수도 있다는 걸 보여 준 6일이었습니다.",
+    },
+  ],
+};
+
+const RATES: Scenario = {
+  title: "금리 롤러코스터",
+  summary: "금리가 크게 올라 은행이 웃고 건설이 울다가, 깜짝 인하로 처지가 뒤바뀌는 6일",
+  stocks: STOCKS,
+  days: [
+    {
+      news: ["미국 물가 예상보다 높게 나와", "한국은행 총재 \"물가부터 잡겠다\"", "아파트 분양 시장 위축"],
+      moves: { nuri: -1.5, haneul: -2, saebit: -3, pixel: -1, byeol: -0.5, pureun: -1, hankki: 0.5, bada: 0.5, deundeun: 3, teojeon: -4 },
+      breaking: [{ tick: 30, stock: "deundeun", pct: 2, text: "[속보] 시중 대출 금리 일제히 상승" }],
+      rumors: [
+        { text: "다음 주에 금리가 크게 오른다더라", real: true },
+        { text: "새빛바이오 신약이 실패했다더라", real: false },
+        { text: "든든금융 이익이 크게 늘었다더라", real: true },
+        { text: "픽셀게임즈가 상장 폐지된다더라", real: false },
+      ],
+      disclosure: "",
+      recap: "금리가 오를 거라는 예상에 은행인 든든금융은 오르고, 빚이 많은 터전건설과 성장주들은 약세였습니다.",
+    },
+    {
+      news: ["한국은행 오늘 기준금리 결정", "가계 대출 증가세 계속", "원화 약세… 수출 기업 환율 효과 기대"],
+      moves: { nuri: 2, haneul: -4, saebit: -6, pixel: -3, byeol: -2, pureun: -2, hankki: 1, bada: 3, deundeun: 6, teojeon: -9 },
+      breaking: [
+        { tick: 25, stock: "teojeon", pct: -5, text: "[속보] 한국은행, 기준금리 0.5%p 인상" },
+        { tick: 25, stock: "deundeun", pct: 3, text: "[속보] 한국은행, 기준금리 0.5%p 인상" },
+      ],
+      rumors: [
+        { text: "금리를 한 번에 크게 올린다더라", real: true },
+        { text: "터전건설이 공사를 많이 따냈다더라", real: false },
+        { text: "든든금융이 배당을 늘린다더라", real: true },
+        { text: "누리반도체가 공장을 판다더라", real: false },
+      ],
+      disclosure: "한국은행 기준금리 결정 · 든든금융: 분기 순이익 사상 최대",
+      recap: "금리가 크게 오르자 이자 수익이 느는 든든금융은 급등하고, 빚 부담이 큰 터전건설과 새빛바이오는 급락했습니다.",
+    },
+    {
+      news: ["오늘 주요 기업 3분기 실적 발표", "원화 약세로 수출 기업 수혜", "부동산 거래 절벽"],
+      moves: { nuri: 7, haneul: 2, saebit: -2, pixel: 4, byeol: 1, pureun: -3, hankki: 2, bada: 6, deundeun: 2, teojeon: -7 },
+      breaking: [{ tick: 40, stock: "teojeon", pct: -6, text: "[속보] 터전건설 하청업체 부도" }],
+      rumors: [
+        { text: "누리반도체 실적이 아주 좋다더라", real: true },
+        { text: "터전건설 협력사가 어렵다더라", real: true },
+        { text: "푸른항공이 흑자로 돌아섰다더라", real: false },
+        { text: "새빛바이오가 주식을 더 찍어 낸다더라", real: false },
+      ],
+      disclosure: "누리반도체·바다중공업: 3분기 실적 예상 상회 · 터전건설: 미분양 증가",
+      recap: "수출 기업 누리반도체와 바다중공업이 좋은 실적으로 올랐고, 부동산 거래가 끊긴 터전건설은 하락이 이어졌습니다.",
+    },
+    {
+      news: ["미국 물가 상승세 꺾여", "든든금융·한끼식품 오늘 배당 기준일", "금리 인하 기대감 솔솔"],
+      moves: { nuri: 3, haneul: 5, saebit: 6, pixel: 3, byeol: 2, pureun: 3, hankki: 0.5, bada: 1, deundeun: -1, teojeon: 5 },
+      breaking: [{ tick: 35, stock: "saebit", pct: 5, text: "[속보] 미국 물가 2년 만에 최저… 금리 인하 기대" }],
+      rumors: [
+        { text: "곧 금리를 내린다더라", real: true },
+        { text: "터전건설이 망한다더라", real: false },
+        { text: "하늘배터리가 큰 공장을 새로 짓는다더라", real: false },
+        { text: "새빛바이오가 많이 떨어져서 이제 싸다더라", real: true },
+      ],
+      disclosure: `${DIV_TEXT} · 미국 물가 상승률 둔화`,
+      dividends: DIV,
+      recap: `물가가 잡혔다는 소식에 많이 떨어졌던 성장주와 건설주가 반등했습니다. ${DIV_RECAP}`,
+    },
+    {
+      news: ["한국은행 긴급 회의 소집", "정부 부동산 규제 완화 발표", "은행권 대출 연체 증가"],
+      moves: { nuri: 2, haneul: 6, saebit: 9, pixel: 5, byeol: 3, pureun: 4, hankki: -1, bada: 0.5, deundeun: -6, teojeon: 14 },
+      breaking: [{ tick: 20, stock: "deundeun", pct: -4, text: "[속보] 한국은행, 기준금리 0.25%p 깜짝 인하" }],
+      rumors: [
+        { text: "금리를 깜짝 내린다더라", real: true },
+        { text: "부동산 규제가 풀린다더라", real: true },
+        { text: "든든금융 이익이 더 늘어난다더라", real: false },
+        { text: "픽셀게임즈 사장이 회사를 떠난다더라", real: false },
+      ],
+      disclosure: "한국은행 기준금리 인하 · 정부 부동산 규제 완화 · 든든금융: 대출 연체율 상승",
+      recap: "깜짝 금리 인하로 터전건설이 급등하고, 금리 덕에 올랐던 든든금융은 하락했습니다.",
+    },
+    {
+      news: ["금리 인하 효과 기대", "하늘배터리 미국 공장 가동", "해외여행 수요 증가"],
+      moves: { nuri: 3, haneul: 7, saebit: 4, pixel: 2, byeol: 2, pureun: 5, hankki: 0.5, bada: 1, deundeun: 1, teojeon: 4 },
+      breaking: [{ tick: 30, stock: "haneul", pct: 4, text: "[속보] 하늘배터리 미국 공장 첫 출하" }],
+      rumors: [
+        { text: "하늘배터리 미국 공장이 돌아간다더라", real: true },
+        { text: "금리가 다시 오른다더라", real: false },
+        { text: "푸른항공 예약이 꽉 찼다더라", real: true },
+        { text: "바다중공업이 배를 제때 못 만든다더라", real: false },
+      ],
+      disclosure: "하늘배터리: 미국 공장 가동 시작 · 푸른항공: 여행 수요 증가로 증편",
+      recap: "금리가 내려가자 시장 전체가 올랐습니다. 금리가 오를 때와 내릴 때 웃는 회사가 다르다는 걸 보여 준 6일이었습니다.",
+    },
+  ],
+};
+
+const CRASH: Scenario = {
+  title: "폭락장과 회복",
+  summary: "미국 은행 파산으로 시장 전체가 폭락했다가 다시 회복하는 6일. 공포에 팔면 손해",
+  stocks: STOCKS,
+  days: [
+    {
+      news: ["미국 대형 은행 부실 우려", "세계 증시 불안감 확산", "한끼식품 신제품 출시"],
+      moves: { nuri: -2, haneul: -3, saebit: -2, pixel: -1.5, byeol: -1, pureun: -2, hankki: 1.5, bada: -1, deundeun: -4, teojeon: -2 },
+      breaking: [{ tick: 45, stock: "deundeun", pct: -3, text: "[속보] 미국 대형 은행 예금 인출 사태" }],
+      rumors: [
+        { text: "미국 은행 하나가 무너진다더라", real: true },
+        { text: "한끼식품 신제품이 잘 팔린다더라", real: true },
+        { text: "누리반도체가 적자라더라", real: false },
+        { text: "새빛바이오 임상이 성공했다더라", real: false },
+      ],
+      disclosure: "",
+      recap: "미국 은행 불안에 시장 전체가 약세였습니다. 생활 필수품을 파는 한끼식품만 올랐습니다.",
+    },
+    {
+      news: ["세계 증시 동반 폭락", "공포 지수 사상 최고치", "정부 긴급 경제 회의"],
+      moves: { nuri: -9, haneul: -11, saebit: -12, pixel: -8, byeol: -9, pureun: -10, hankki: -2, bada: -8, deundeun: -13, teojeon: -10 },
+      breaking: [{ tick: 20, stock: "nuri", pct: -5, text: "[속보] 미국 은행 파산 신청… 세계 증시 패닉" }],
+      rumors: [
+        { text: "오늘 주가가 크게 떨어진다더라", real: true },
+        { text: "한끼식품은 덜 떨어진다더라", real: true },
+        { text: "정부가 증시 문을 닫는다더라", real: false },
+        { text: "든든금융도 파산한다더라", real: false },
+      ],
+      disclosure: "정부 긴급 경제 회의 소집 · 한끼식품: 위기에도 판매량 증가",
+      recap: "공포가 시장을 덮쳐 거의 모든 종목이 폭락했습니다. 이럴 때 팔아야 할까요, 버텨야 할까요?",
+    },
+    {
+      news: ["정부 금융시장 안정 대책 발표 예정", "미국 중앙은행 긴급 자금 투입", "싸진 주식 사려는 투자자 몰려"],
+      moves: { nuri: 6, haneul: 5, saebit: 4, pixel: 5, byeol: 4, pureun: 3, hankki: 0.5, bada: 4, deundeun: 9, teojeon: 3 },
+      breaking: [{ tick: 15, stock: "deundeun", pct: 5, text: "[속보] 정부, 100조 원 금융시장 안정 대책 발표" }],
+      rumors: [
+        { text: "정부가 큰 대책을 내놓는다더라", real: true },
+        { text: "오늘 또 폭락한다더라", real: false },
+        { text: "든든금융은 안전하다더라", real: true },
+        { text: "바다중공업이 배를 못 판다더라", real: false },
+      ],
+      disclosure: "정부 금융시장 안정 대책 발표 · 든든금융: 자본 건전성 양호",
+      recap: "정부 대책과 긴급 자금 투입에 시장이 반등했습니다. 어제 공포에 판 사람은 반등을 놓쳤습니다.",
+    },
+    {
+      news: ["든든금융·한끼식품 오늘 배당 기준일", "수출 지표 예상보다 양호", "시장 불안은 여전"],
+      moves: { nuri: 3, haneul: 4, saebit: 2, pixel: -2, byeol: 1, pureun: 2, hankki: 0.5, bada: 5, deundeun: 1, teojeon: 2 },
+      breaking: [{ tick: 35, stock: "pixel", pct: -6, text: "[속보] 픽셀게임즈 대주주, 주식 대량 매도" }],
+      rumors: [
+        { text: "수출이 생각보다 좋다더라", real: true },
+        { text: "픽셀게임즈 대주주가 주식을 판다더라", real: true },
+        { text: "든든금융이 배당을 안 준다더라", real: false },
+        { text: "새빛바이오가 큰 계약을 했다더라", real: false },
+      ],
+      disclosure: `${DIV_TEXT} · 바다중공업: 수주 회복`,
+      dividends: DIV,
+      recap: `회복이 이어졌지만 대주주가 주식을 판 픽셀게임즈는 떨어졌습니다. ${DIV_RECAP}`,
+    },
+    {
+      news: ["미국 증시 하루 최대 상승", "반도체 주문 회복", "여행 심리 회복"],
+      moves: { nuri: 9, haneul: 7, saebit: 5, pixel: 3, byeol: 5, pureun: 8, hankki: 0.5, bada: 3, deundeun: 4, teojeon: 4 },
+      breaking: [{ tick: 30, stock: "nuri", pct: 4, text: "[속보] 누리반도체, 대형 고객 주문 재개" }],
+      rumors: [
+        { text: "반도체 주문이 다시 몰린다더라", real: true },
+        { text: "푸른항공 예약이 회복된다더라", real: true },
+        { text: "다시 폭락이 온다더라", real: false },
+        { text: "한끼식품이 큰 손해를 봤다더라", real: false },
+      ],
+      disclosure: "누리반도체: 대형 고객 주문 재개 · 푸른항공: 예약률 회복",
+      recap: "시장이 크게 올라 폭락 전 가격에 가까워졌습니다. 공포에 팔지 않고 버틴 사람이 웃었습니다.",
+    },
+    {
+      news: ["정부 \"금융 위기 끝났다\"", "새빛바이오 신약 미국 허가 결과 오늘 발표", "건설 수주 증가"],
+      moves: { nuri: 3, haneul: 2, saebit: -6, pixel: 4, byeol: 3, pureun: 3, hankki: 0.5, bada: 2, deundeun: 2, teojeon: 6 },
+      breaking: [{ tick: 25, stock: "saebit", pct: 20, text: "[속보] 새빛바이오 신약, 미국 허가 획득" }],
+      rumors: [
+        { text: "새빛바이오 신약이 허가난다더라", real: true },
+        { text: "터전건설이 큰 공사를 땄다더라", real: true },
+        { text: "누리반도체가 다시 떨어진다더라", real: false },
+        { text: "별빛엔터 그룹이 해체한다더라", real: false },
+      ],
+      disclosure: "새빛바이오: 신약 미국 허가 · 터전건설: 대형 공사 수주",
+      recap: "마지막 날 새빛바이오가 신약 허가로 급등했습니다. 폭락은 무서웠지만 시장은 결국 회복했습니다. 공포에 팔지 않는 것도 실력입니다.",
+    },
+  ],
+};
+
+export const SCENARIOS: Scenario[] = [SCENARIO, OIL_SHOCK, K_CULTURE, RATES, CRASH];
