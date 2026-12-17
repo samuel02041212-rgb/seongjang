@@ -34,13 +34,13 @@ export default function Write() {
   const c = useColors();
   const me = useMe();
   const { communityId } = useSession();
-  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const { edit, ref: refParam } = useLocalSearchParams<{ edit?: string; ref?: string }>();
   const others = me.communities.filter((x) => !x.isDefault);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [ref, setRef] = useState('');
+  const [ref, setRef] = useState(refParam ?? ''); // 홈 본문 칸에서 오면 그 본문
   // 확인을 마친 본문 칸 (쉼표로 나눈 것마다 구절이면 passage)
   const [checked, setChecked] = useState<{ value: string; parts: { text: string; passage: Passage | null }[] }>({ value: '', parts: [] });
   const parts = checked.value === ref.trim() ? checked.parts : [];

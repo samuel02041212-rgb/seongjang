@@ -25,12 +25,44 @@ function dayLabel(day: string) {
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WEEK[d.getUTCDay()]})`;
 }
 
+type Open = { notice: boolean; passage: boolean };
+const OPEN_KEY = "home-open";
+const CLOSED: Open = { notice: false, passage: false };
+
+/** 접는 칸의 제목 줄 */
+function FoldHead({ label, title, open, onClick }: { label: string; title: string; open: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-expanded={open} className="flex w-full items-center gap-3 p-5 text-left">
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-semibold text-muted">{label}</span>
+        <span className="block truncate text-lg font-bold text-ink">{title}</span>
+      </span>
+      <span className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>
+        ▾
+      </span>
+    </button>
+  );
+}
+
 export default function Home() {
   const { communityId } = useSession();
   const [info, setInfo] = useState<Community | null>(null);
   // null이면 최신순, 날짜면 그날 글만
   const [date, setDate] = useState<string | null>(null);
   const [photo, setPhoto] = useState<number | null>(null); // 공지 사진 크게 보기
+  const [open, setOpen] = useState<Open>(() => {
+    try {
+      return { ...CLOSED, ...JSON.parse(localStorage.getItem(OPEN_KEY) ?? "{}") };
+    } catch {
+      return CLOSED;
+    }
+  });
+  const toggle = (k: keyof Open) =>
+    setOpen((o) => {
+      const next = { ...o, [k]: !o[k] };
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+      return next;
+    });
   const today = todayKst();
   const q = date ? `?date=${date}` : "";
   const { posts, loading, error, sentinel } = useFeed(communityId ? `/api/communities/${communityId}/posts${q}` : null);
@@ -100,32 +132,40 @@ export default function Home() {
 
       <aside className={hasSide ? "hidden lg:block" : "hidden"}>
         <div className="sticky top-22 flex max-h-[calc(100vh-6rem)] flex-col gap-4 overflow-y-auto pb-6">
-          {info?.todayPassage ? (
-            <section className="rounded-2xl bg-accent-soft p-5">
-              <p className="text-xs font-semibold text-muted">{passageTitle}</p>
-              <h2 className="mb-3 text-lg font-bold">📖 {info.todayPassage.label}</h2>
-              <PassageText refKey={info.todayPassage.ref} className="text-[15px]" />
-              <Link
-                href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`}
-                className="mt-4 block rounded-xl bg-accent py-2.5 text-center text-sm font-semibold text-accent-foreground hover:brightness-95"
-              >
-                이 본문으로 묵상 쓰기
-              </Link>
+          {/* 공지 → 본문 순서. 제목 줄을 눌러 열고 닫는다 (마지막 상태를 기억) */}
+          {info?.notice ? (
+            <section className="rounded-2xl border border-line bg-surface">
+              <FoldHead label="공지" title={`📢 ${info.notice.title}`} open={open.notice} onClick={() => toggle("notice")} />
+              {open.notice ? (
+                <div className="px-5 pb-5">
+                  {info.notice.body ? <p className="whitespace-pre-wrap text-sm text-muted">{info.notice.body}</p> : null}
+                  {info.notice.images.length ? (
+                    <div className="mt-3 grid grid-cols-2 gap-1">
+                      {info.notice.images.map((url, i) => (
+                        <button key={url} type="button" onClick={() => setPhoto(i)} className="aspect-square">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={url} alt="" className="size-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </section>
           ) : null}
 
-          {info?.notice ? (
-            <section className="rounded-2xl border border-line bg-surface p-4">
-              <h2 className="mb-1 font-semibold">📢 {info.notice.title}</h2>
-              <p className="whitespace-pre-wrap text-sm text-muted">{info.notice.body}</p>
-              {info.notice.images.length ? (
-                <div className="mt-3 grid grid-cols-2 gap-1">
-                  {info.notice.images.map((url, i) => (
-                    <button key={url} type="button" onClick={() => setPhoto(i)} className="aspect-square">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" className="size-full object-cover" />
-                    </button>
-                  ))}
+          {info?.todayPassage ? (
+            <section className="rounded-2xl bg-accent-soft">
+              <FoldHead label={passageTitle} title={`📖 ${info.todayPassage.label}`} open={open.passage} onClick={() => toggle("passage")} />
+              {open.passage ? (
+                <div className="px-5 pb-5">
+                  <PassageText refKey={info.todayPassage.ref} className="text-[15px]" />
+                  <Link
+                    href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`}
+                    className="mt-4 block rounded-xl bg-accent py-2.5 text-center text-sm font-semibold text-accent-foreground hover:brightness-95"
+                  >
+                    이 본문으로 묵상 쓰기
+                  </Link>
                 </div>
               ) : null}
             </section>
