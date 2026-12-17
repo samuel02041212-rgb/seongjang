@@ -3,7 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useMe, useSession } from '@/components/session';
 import { Avatar, Button, Field, Row, Section, T } from '@/components/ui';
@@ -23,6 +23,87 @@ const NOTIFY: [NotificationType, string][] = [
 ];
 
 const PROVIDER = { KAKAO: '카카오', APPLE: 'Apple', EMAIL: '이메일' } as const;
+
+type Part = 'y' | 'm' | 'd';
+const UNIT = { y: '년', m: '월', d: '일' } as const;
+
+/** 생년월일을 연·월·일 고르기로. 셋 다 고르면 `YYYY-MM-DD`, 하나라도 비면 '' */
+function BirthSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const c = useColors();
+  const [open, setOpen] = useState<Part | null>(null);
+  const [parts, setParts] = useState(() => {
+    const [y = '', m = '', d = ''] = value ? value.split('-') : [];
+    return { y, m: m ? String(+m) : '', d: d ? String(+d) : '' };
+  });
+  const lastDay = (p: typeof parts) => (p.y && p.m ? new Date(+p.y, +p.m, 0).getDate() : 31);
+  const thisYear = new Date().getFullYear();
+  const options = {
+    y: Array.from({ length: thisYear - 1919 }, (_, i) => thisYear - i),
+    m: Array.from({ length: 12 }, (_, i) => i + 1),
+    d: Array.from({ length: lastDay(parts) }, (_, i) => i + 1),
+  };
+
+  function pick(key: Part, v: string) {
+    const next = { ...parts, [key]: v };
+    if (next.d && +next.d > lastDay(next)) next.d = '';
+    setParts(next);
+    setOpen(null);
+    onChange(next.y && next.m && next.d ? `${next.y}-${next.m.padStart(2, '0')}-${next.d.padStart(2, '0')}` : '');
+  }
+
+  return (
+    <View style={{ gap: 6 }}>
+      <T muted size={13} bold>
+        생년월일 (선택)
+      </T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {(['y', 'm', 'd'] as const).map((key) => (
+          <Pressable
+            key={key}
+            onPress={() => setOpen(key)}
+            style={{
+              flex: key === 'y' ? 1.4 : 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderWidth: 1,
+              borderColor: c.line,
+              borderRadius: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 12,
+            }}
+          >
+            <Text style={{ fontSize: 15, color: parts[key] ? c.text : c.muted }}>
+              {parts[key] ? `${parts[key]}${UNIT[key]}` : UNIT[key]}
+            </Text>
+            <MaterialCommunityIcons name="chevron-down" size={18} color={c.muted} />
+          </Pressable>
+        ))}
+      </View>
+      <Modal visible={!!open} transparent animationType="fade" onRequestClose={() => setOpen(null)}>
+        <Pressable onPress={() => setOpen(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 40 }}>
+          <View style={{ maxHeight: '70%', backgroundColor: c.background, borderRadius: 12, overflow: 'hidden' }}>
+            {open ? (
+              <FlatList
+                data={['', ...options[open].map(String)]}
+                keyExtractor={(x) => x || 'none'}
+                initialScrollIndex={Math.max(0, options[open].map(String).indexOf(parts[open]))}
+                getItemLayout={(_, i) => ({ length: 48, offset: 48 * i, index: i })}
+                renderItem={({ item }) => (
+                  <Pressable onPress={() => pick(open, item)} style={{ height: 48, justifyContent: 'center', paddingHorizontal: 20 }}>
+                    <Text style={{ fontSize: 16, color: item ? c.text : c.muted, fontWeight: item === parts[open] && item ? '700' : '400' }}>
+                      {item ? `${item}${UNIT[open]}` : '선택 안 함'}
+                    </Text>
+                  </Pressable>
+                )}
+              />
+            ) : null}
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
 
 export default function Settings() {
   const c = useColors();
@@ -220,18 +301,8 @@ export default function Settings() {
           {chip('여', gender === 'F', () => setGender('F'))}
           {chip('선택 안 함', !gender, () => setGender(null))}
         </View>
-        <Field
-          label="생년월일 (선택)"
-          value={birthDate}
-          onChangeText={setBirthDate}
-          placeholder="예) 1999-03-15"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
-        />
-        <Button
-          title="프로필 저장"
-          onPress={() => patch({ nickname, church, bio, gender, birthDate: birthDate.trim() || null }, '저장했어요.')}
-        />
+        <BirthSelect value={birthDate} onChange={setBirthDate} />
+        <Button title="프로필 저장" onPress={() => patch({ nickname, church, bio, gender, birthDate: birthDate || null }, '저장했어요.')} />
       </View>
 
       <Section title="메인 공동체 (앱을 열면 먼저 보여요)" />

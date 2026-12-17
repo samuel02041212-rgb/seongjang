@@ -19,6 +19,48 @@ const NOTIFY: [NotificationType, string][] = [
 
 const PROVIDER = { KAKAO: "카카오", APPLE: "Apple", EMAIL: "이메일" } as const;
 
+/** 생년월일을 연·월·일 고르기로. 셋 다 고르면 `YYYY-MM-DD`, 하나라도 비면 "" */
+function BirthSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [parts, setParts] = useState(() => {
+    const [y = "", m = "", d = ""] = value ? value.split("-") : [];
+    return { y, m: m ? String(+m) : "", d: d ? String(+d) : "" };
+  });
+  const thisYear = new Date().getFullYear();
+  const days = parts.y && parts.m ? new Date(+parts.y, +parts.m, 0).getDate() : 31;
+  function set(key: "y" | "m" | "d", v: string) {
+    const next = { ...parts, [key]: v };
+    if (next.d && +next.d > (next.y && next.m ? new Date(+next.y, +next.m, 0).getDate() : 31)) next.d = "";
+    setParts(next);
+    onChange(next.y && next.m && next.d ? `${next.y}-${next.m.padStart(2, "0")}-${next.d.padStart(2, "0")}` : "");
+  }
+  const select = (key: "y" | "m" | "d", label: string, options: number[]) => (
+    <select
+      value={parts[key]}
+      onChange={(e) => set(key, e.target.value)}
+      className="h-11 border border-line bg-surface px-3 text-sm text-ink"
+      aria-label={label}
+    >
+      <option value="">{label}</option>
+      {options.map((n) => (
+        <option key={n} value={n}>
+          {n}
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm text-muted">생년월일 (선택)</span>
+      <div className="flex flex-wrap gap-2">
+        {select("y", "년", Array.from({ length: thisYear - 1919 }, (_, i) => thisYear - i))}
+        {select("m", "월", Array.from({ length: 12 }, (_, i) => i + 1))}
+        {select("d", "일", Array.from({ length: days }, (_, i) => i + 1))}
+      </div>
+    </div>
+  );
+}
+
 export default function Settings() {
   const me = useMe();
   const { refresh, signOut } = useSession();
@@ -164,7 +206,7 @@ export default function Settings() {
               </Chip>
             </div>
           </div>
-          <Field label="생년월일 (선택)" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className="sm:max-w-60" />
+          <BirthSelect value={birthDate} onChange={setBirthDate} />
           <div className="flex items-center gap-3">
             <Button onClick={() => void patch({ nickname, church, bio, gender, birthDate: birthDate || null }, "저장했어요.")}>프로필 저장</Button>
             {saved ? <span className="text-sm text-muted">{saved}</span> : null}
