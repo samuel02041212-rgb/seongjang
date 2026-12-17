@@ -153,7 +153,7 @@ function PostView({
   ];
 
   const profile = () => onClose();
-  const top = comments.filter((x) => !x.parentId);
+  const top = comments.filter((x) => !x.parentId).reverse(); // 최신 댓글이 위로 (답글은 원래 순서)
   const row = (cm: Comment, reply: boolean) => (
     <div key={cm.id} className={`flex gap-3 py-3 ${reply ? "pl-12" : ""}`}>
       <Link href={`/users/${cm.author.id}`} onClick={profile}>
@@ -217,7 +217,8 @@ function PostView({
         </aside>
       ) : null}
 
-      <div className="min-w-0 flex-1 overflow-y-auto">
+      {/* 글 칸은 넓은 화면에서 너비를 고정하고, 본문·댓글 칸은 옆에 붙었다 빠진다 */}
+      <div className="min-w-0 flex-1 overflow-y-auto lg:w-[600px] lg:flex-initial">
         {post.hidden ? <p className="mx-5 mt-5 bg-red-500/10 px-4 py-2.5 text-sm text-red-500">임원·관리자가 숨긴 글이에요. 작성자와 임원만 볼 수 있어요.</p> : null}
         <PostCard post={post} full menu={postMenu} />
         {/* 댓글: 아래에 두거나, 넓은 화면에서 오른쪽 칸으로 */}
@@ -306,7 +307,7 @@ export function PostModal() {
       <div
         role="dialog"
         aria-modal
-        className={`flex h-full w-full flex-col overflow-hidden bg-surface shadow-2xl sm:h-[min(860px,100%)] ${view.side ? "max-w-7xl" : "max-w-5xl"}`}
+        className="flex h-full w-full max-w-full flex-col overflow-hidden bg-surface shadow-2xl sm:h-[min(860px,100%)] lg:w-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-end gap-1 border-b border-line px-3 py-1.5">

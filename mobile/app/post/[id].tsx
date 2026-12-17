@@ -126,7 +126,7 @@ export default function PostDetail() {
   if (error) return <Empty text={error} />;
   if (!post) return <Loading />;
 
-  const top = comments.filter((x) => !x.parentId);
+  const top = comments.filter((x) => !x.parentId).reverse(); // 최신 댓글이 위로 (답글은 원래 순서)
   const row = (cm: Comment, reply: boolean) => (
     <Pressable
       key={cm.id}
