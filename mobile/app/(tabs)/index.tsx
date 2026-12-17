@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/post-card';
 import { useMe, useSession } from '@/components/session';
 import { Empty, Loading, T } from '@/components/ui';
-import { api, type Community, type Passage } from '@/lib/api';
+import { api, type Community } from '@/lib/api';
 import { setThemeMode, useColors, useDark } from '@/lib/colors';
 import { todayKst } from '@/lib/format';
 import { useFeed } from '@/lib/use-feed';
@@ -26,63 +26,36 @@ function dayLabel(day: string) {
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WEEK[d.getUTCDay()]})`;
 }
 
-// 공지·본문 칸을 열어 둔 상태 (앱을 켜 둔 동안 기억)
-let lastOpen = { notice: false, passage: false };
-
-/** 접는 칸의 제목 줄 */
-function FoldHead(p: {
+/** 홈 위쪽 한 줄 (아이콘 · 이름 · 제목 ›). 누르면 따로 열린다 */
+function Row(p: {
   label: string;
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   title: string;
-  open: boolean;
   onPress: () => void;
-  onAccent?: boolean;
+  accent?: boolean;
 }) {
   const c = useColors();
-  const color = p.onAccent ? c.onAccent : c.text;
-  // 한 줄: 아이콘 · 이름 · 제목
+  const color = p.accent ? c.onAccent : c.text;
   return (
-    <Pressable onPress={p.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 10 }}>
+    <Pressable
+      onPress={p.onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginHorizontal: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        backgroundColor: p.accent ? c.accent : c.card,
+      }}
+    >
       <MaterialCommunityIcons name={p.icon} size={16} color={color} />
-      <Text style={{ color: p.onAccent ? c.onAccent : c.muted, fontSize: 14, opacity: p.onAccent ? 0.75 : 1 }}>{p.label}</Text>
+      <Text style={{ color: p.accent ? c.onAccent : c.muted, fontSize: 14, opacity: p.accent ? 0.75 : 1 }}>{p.label}</Text>
       <Text numberOfLines={1} style={{ color, fontSize: 14, fontWeight: '700', flex: 1 }}>
         {p.title}
       </Text>
-      <MaterialCommunityIcons name={p.open ? 'chevron-up' : 'chevron-down'} size={18} color={color} />
+      <MaterialCommunityIcons name="chevron-right" size={18} color={color} />
     </Pressable>
-  );
-}
-
-/** 펼친 본문: 구절 + 묵상 쓰기 */
-function PassageBody({ refKey }: { refKey: string }) {
-  const c = useColors();
-  const [passage, setPassage] = useState<Passage | null>(null);
-  useEffect(() => {
-    void api<Passage>(`/api/bible?ref=${encodeURIComponent(refKey)}`).then(setPassage).catch(() => {});
-  }, [refKey]);
-  return (
-    <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 4 }}>
-      {passage ? (
-        passage.verses.map((v, i) => (
-          <Text key={`${v.chapter}:${v.verse}`} style={{ color: c.onAccent, fontSize: 15, lineHeight: 23 }}>
-            <Text style={{ fontSize: 11, opacity: 0.7 }}>
-              {i === 0 || passage.verses[i - 1].chapter !== v.chapter ? `${v.chapter}:${v.verse}` : v.verse}{' '}
-            </Text>
-            {v.text}
-          </Text>
-        ))
-      ) : (
-        <Text style={{ color: c.onAccent, opacity: 0.7 }}>불러오는 중…</Text>
-      )}
-      <Pressable
-        onPress={() => router.push(`/write?ref=${encodeURIComponent(refKey)}`)}
-        style={{ marginTop: 10, paddingVertical: 10, alignItems: 'center', backgroundColor: c.background }}
-      >
-        <T size={14} bold>
-          이 본문으로 묵상 쓰기
-        </T>
-      </Pressable>
-    </View>
   );
 }
 
@@ -93,12 +66,6 @@ export default function Home() {
   const { communityId, setCommunityId, refresh } = useSession();
   const [info, setInfo] = useState<Community | null>(null);
   const [picker, setPicker] = useState(false);
-  const [open, setOpen] = useState(lastOpen);
-  const toggle = (k: keyof typeof lastOpen) =>
-    setOpen((o) => {
-      lastOpen = { ...o, [k]: !o[k] };
-      return lastOpen;
-    });
   // null이면 최신순, 날짜면 그날 글만
   const [date, setDate] = useState<string | null>(null);
   const today = todayKst();
@@ -131,37 +98,26 @@ export default function Home() {
 
   const header = (
     <View>
-      {/* 공지 → 본문 순서. 제목 줄을 눌러 열고 닫는다 */}
-      {info?.notice ? (
-        <View style={{ marginHorizontal: 12, marginTop: 10, backgroundColor: c.card }}>
-          <FoldHead label="공지" icon="bullhorn-outline" title={info.notice.title} open={open.notice} onPress={() => toggle('notice')} />
-          {open.notice ? (
-            <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>
-              {info.notice.body ? <T size={14}>{info.notice.body}</T> : null}
-              {info.notice.images.length ? (
-                <Pressable onPress={() => router.push({ pathname: '/notice/[id]', params: { id: info.notice!.id } })} hitSlop={6}>
-                  <T size={13} bold>
-                    사진 {info.notice.images.length}장 보기 ›
-                  </T>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-      {info?.todayPassage ? (
-        <View style={{ marginHorizontal: 12, marginTop: 6, backgroundColor: c.accent }}>
-          <FoldHead
+      {/* 공지 → 본문 순서. 누르면 공지 화면, 본문 화면이 따로 열린다 */}
+      <View style={{ marginTop: 10, gap: 6 }}>
+        {info?.notice ? (
+          <Row
+            label="공지"
+            icon="bullhorn-outline"
+            title={info.notice.title}
+            onPress={() => router.push({ pathname: '/notice/[id]', params: { id: info.notice!.id } })}
+          />
+        ) : null}
+        {info?.todayPassage ? (
+          <Row
             label={date && date !== today ? `${dayLabel(date)} 본문` : '오늘의 본문'}
             icon="book-open-variant"
             title={info.todayPassage.label}
-            open={open.passage}
-            onPress={() => toggle('passage')}
-            onAccent
+            onPress={() => router.push(`/passage?ref=${encodeURIComponent(info.todayPassage!.ref)}`)}
+            accent
           />
-          {open.passage ? <PassageBody refKey={info.todayPassage.ref} /> : null}
-        </View>
-      ) : null}
+        ) : null}
+      </View>
       {info?.canManage ? (
         <Pressable
           onPress={() => router.push(`/community/${info.id}`)}
