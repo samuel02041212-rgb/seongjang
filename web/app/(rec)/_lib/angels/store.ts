@@ -1,6 +1,8 @@
 // 게임 상태를 JSON 한 덩어리로 저장한다. 성장 스키마와 섞이지 않게 별도 테이블을 앱이 직접 만든다.
 // 진행자 = 게임을 만든 사이트 회원(owner_id). 참가자는 로그인 없이 token으로 들어온다.
-import { requireUser } from "@/lib/auth";
+import { NextResponse } from "next/server";
+
+import { currentUser, profileDone, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 import { newGame, type GameState } from "./game";
@@ -76,6 +78,19 @@ export async function mutateGame<T>(
 
 /** 진행자(로그인한 사이트 회원). 로그인 안 했거나 정지·프로필 미완성이면 null. 거래소도 같이 쓴다 */
 export const hostUser = (req: Request) => requireUser(req).catch(() => null);
+
+/** 게임 목록·만들기용. 진행자가 될 수 없으면 이유(need)를 담은 응답을 준다. 거래소도 같이 쓴다 */
+export async function hostCheck(req: Request) {
+  const user = await currentUser(req);
+  const deny = (need: "login" | "suspended" | "profile", error: string, status: number) => ({
+    user: null,
+    res: NextResponse.json({ error, need }, { status }),
+  });
+  if (!user) return deny("login", "사이트에 로그인해야 진행할 수 있습니다.", 401);
+  if (user.suspendedAt) return deny("suspended", "이용이 정지된 계정입니다.", 403);
+  if (!profileDone(user)) return deny("profile", "프로필을 먼저 입력해야 진행할 수 있습니다.", 403);
+  return { user, res: null };
+}
 
 /** 이 게임을 만든 진행자인지 */
 export async function isHost(req: Request, id: string) {

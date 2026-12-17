@@ -1,20 +1,18 @@
 import { NextResponse } from "next/server";
 
-import { createGame, deleteGame, hostUser, listGames } from "@/app/(rec)/_lib/angels/store";
+import { createGame, deleteGame, hostCheck, listGames } from "@/app/(rec)/_lib/angels/store";
 
 export const dynamic = "force-dynamic";
 
-const unauthorized = () => NextResponse.json({ error: "사이트에 로그인해야 진행할 수 있습니다." }, { status: 401 });
-
 export async function GET(req: Request) {
-  const user = await hostUser(req);
-  if (!user) return unauthorized();
+  const { user, res } = await hostCheck(req);
+  if (!user) return res;
   return NextResponse.json({ games: await listGames(user.id) });
 }
 
 export async function POST(req: Request) {
-  const user = await hostUser(req);
-  if (!user) return unauthorized();
+  const { user, res } = await hostCheck(req);
+  if (!user) return res;
   const body = (await req.json().catch(() => ({}))) as { title?: string; deleteId?: string };
   if (body.deleteId) {
     await deleteGame(body.deleteId, user.id);

@@ -3,37 +3,34 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { post } from "./shared";
+import { HostNeed, post } from "./shared";
 
 type Game = { id: string; title: string; created_at: string };
 
 export default function AngelsHome() {
   const [games, setGames] = useState<Game[] | null>(null);
-  const [needLogin, setNeedLogin] = useState(false);
+  const [need, setNeed] = useState<string | null>(null);
   const [title, setTitle] = useState("엔젤스 플랜");
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(() => {
     void fetch("/api/angels/games", { cache: "no-store" }).then(async (res) => {
-      if (res.status === 401) return setNeedLogin(true);
       const j = await res.json();
+      if (j.need) return setNeed(j.need);
       if (j.error) return setMsg(j.error);
-      setNeedLogin(false);
+      setNeed(null);
       setGames(j.games);
     });
   }, []);
 
   useEffect(load, [load]);
 
-  // 진행자는 사이트 회원. 로그인 안 했으면 안내만
-  if (needLogin)
+  // 진행자는 사이트 회원. 진행할 수 없으면 이유별 안내만
+  if (need)
     return (
       <div className="mx-auto flex max-w-sm flex-col gap-3 p-8 text-stone-900">
         <h1 className="text-2xl font-bold">엔젤스 플랜 진행</h1>
-        <p className="text-stone-600">게임 진행은 성경나눔장소 회원만 할 수 있어요. 로그인한 뒤 라운지 → 레크레이션에서 다시 실행해 주세요.</p>
-        <a href="/login" className="rounded-lg bg-accent py-2 text-center font-bold text-accent-foreground">
-          로그인하러 가기
-        </a>
+        <HostNeed need={need} />
       </div>
     );
 

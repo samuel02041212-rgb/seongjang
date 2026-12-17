@@ -20,6 +20,26 @@ export async function post<T = { error?: string }>(url: string, body: unknown): 
   }
 }
 
+/** 진행자가 될 수 없을 때 이유별 안내 (게임 목록 API의 need) */
+export function HostNeed({ need }: { need: string }) {
+  const [text, href, label] =
+    need === "profile"
+      ? ["게임 진행은 프로필을 입력한 회원만 할 수 있어요. 프로필을 입력한 뒤 라운지 → 레크레이션에서 다시 실행해 주세요.", "/profile-setup", "프로필 입력하러 가기"]
+      : need === "suspended"
+        ? ["이용이 정지된 계정이라 게임을 진행할 수 없어요.", null, null]
+        : ["게임 진행은 성경나눔장소 회원만 할 수 있어요. 로그인한 뒤 라운지 → 레크레이션에서 다시 실행해 주세요.", "/login", "로그인하러 가기"];
+  return (
+    <>
+      <p className="text-stone-600">{text}</p>
+      {href && (
+        <a href={href} className="rounded-lg bg-accent py-2 text-center font-bold text-accent-foreground">
+          {label}
+        </a>
+      )}
+    </>
+  );
+}
+
 // 2초마다 폴링. 화면으로 돌아오면 즉시 갱신하고, 더 오래된 version 응답은 버린다.
 export function usePoll<T extends { version: number }>(url: string | null, ms = 2000) {
   const [data, setData] = useState<T | null>(null);
