@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert, Platform } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Scrollbar } from '@/components/scrollbar';
 import { SessionProvider, useSession } from '@/components/session';
@@ -25,6 +25,7 @@ function Screens() {
   const { ready, me } = useSession();
   const pathname = usePathname();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   // 로그아웃하면 가입 화면이 아니라 로그인 화면으로
   useEffect(() => {
     if (ready && !me && pathname !== '/login' && pathname !== '/email') router.replace('/login');
@@ -32,18 +33,19 @@ function Screens() {
   if (!ready) return null;
   const done = !!me?.profileDone;
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+    // 화면 아래가 휴대폰 버튼(내비게이션 바)에 가리지 않게 여백을 둔다. 탭·로그인·글 보기는 직접 처리
+    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false, contentStyle: { paddingBottom: insets.bottom } }}>
       <Stack.Protected guard={!me}>
-        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false, contentStyle: {} }} />
         <Stack.Screen name="email" options={{ title: '이메일' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!me && !done}>
         <Stack.Screen name="profile-setup" options={{ title: '프로필 입력', headerBackVisible: false }} />
       </Stack.Protected>
       <Stack.Protected guard={done}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: {} }} />
         <Stack.Screen name="write" options={{ presentation: 'modal', title: '묵상 쓰기' }} />
-        <Stack.Screen name="post/[id]" options={{ title: '' }} />
+        <Stack.Screen name="post/[id]" options={{ title: '', contentStyle: {} }} />
         <Stack.Screen name="user/[id]" options={{ title: '' }} />
         <Stack.Screen name="passage" options={{ presentation: 'modal', title: '본문' }} />
         <Stack.Screen name="notifications" options={{ title: '알림' }} />
