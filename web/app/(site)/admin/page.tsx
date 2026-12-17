@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { PostCard } from "@/components/post-card";
+import { PostList } from "@/components/post-list";
 import { useMe } from "@/components/session";
 import { useFeed } from "@/components/use-feed";
 import { Avatar, Button, Chip, Empty, Field, Loading } from "@/components/ui";
@@ -362,9 +362,7 @@ function HiddenPosts() {
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <p className="text-sm text-muted">숨긴 글은 작성자에게만 보여요. 글을 열어 ⋯ 메뉴에서 숨김을 풀 수 있어요.</p>
       {loading ? <Loading /> : !posts.length ? <Empty text={error ?? "숨긴 글이 없어요."} /> : null}
-      {posts.map((p) => (
-        <PostCard key={p.id} post={p} />
-      ))}
+      <PostList posts={posts} author />
       <div ref={sentinel} />
     </div>
   );
