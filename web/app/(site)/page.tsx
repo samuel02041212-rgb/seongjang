@@ -85,15 +85,50 @@ export default function Home() {
     </button>
   );
 
+  // 공지 → 본문 순서. 제목 줄을 눌러 열고 닫는다 (마지막 상태를 기억)
+  const folds = (
+    <>
+      {info?.notice ? (
+        <section className="border border-line bg-surface">
+          <FoldHead icon="📢" label="공지" title={info.notice.title} open={open.notice} onClick={() => toggle("notice")} />
+          {open.notice ? (
+            <div className="flex flex-col gap-2 px-4 pb-4">
+              {info.notice.body ? <p className="whitespace-pre-wrap text-sm text-muted">{info.notice.body}</p> : null}
+              {/* 사진은 자르지 않고 원래 비율 그대로 */}
+              {info.notice.images.map((url, i) => (
+                <button key={url} type="button" onClick={() => setPhoto(i)} className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="h-auto w-full" />
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+      {info?.todayPassage ? (
+        <section className="bg-accent-soft">
+          <FoldHead icon="📖" label={passageTitle} title={info.todayPassage.label} open={open.passage} onClick={() => toggle("passage")} />
+          {open.passage ? (
+            <div className="px-4 pb-4">
+              <PassageText refKey={info.todayPassage.ref} className="text-[15px]" />
+              <Link
+                href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`}
+                className="mt-4 block rounded-xl bg-accent py-2.5 text-center text-sm font-semibold text-accent-foreground hover:brightness-95"
+              >
+                이 본문으로 묵상 쓰기
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+    </>
+  );
+
   return (
     <div className={`grid gap-6 ${hasSide ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
       <main className="mx-auto flex w-full max-w-[calc(36rem*1.3*0.95)] flex-col gap-7">
-        {info?.todayPassage ? (
-          <Link href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`} className="rounded-2xl bg-accent p-4 text-accent-foreground lg:hidden">
-            <span className="block text-xs font-semibold">{passageTitle}</span>
-            <span className="block text-lg font-bold">📖 {info.todayPassage.label}</span>
-          </Link>
-        ) : null}
+        {/* 좁은 화면: 오른쪽 칸 대신 피드 위에 */}
+        {info?.notice || info?.todayPassage ? <div className="-mb-3 flex flex-col gap-2 lg:hidden">{folds}</div> : null}
 
         <div className="-mb-3 flex min-h-8 items-center gap-4 px-1">
           {tab("최신순", !date, () => setDate(null))}
@@ -131,41 +166,7 @@ export default function Home() {
 
       <aside className={hasSide ? "hidden lg:block" : "hidden"}>
         <div className="sticky top-22 flex max-h-[calc(100vh-6rem)] flex-col gap-2 overflow-y-auto pb-6">
-          {/* 공지 → 본문 순서. 제목 줄을 눌러 열고 닫는다 (마지막 상태를 기억) */}
-          {info?.notice ? (
-            <section className="border border-line bg-surface">
-              <FoldHead icon="📢" label="공지" title={info.notice.title} open={open.notice} onClick={() => toggle("notice")} />
-              {open.notice ? (
-                <div className="flex flex-col gap-2 px-4 pb-4">
-                  {info.notice.body ? <p className="whitespace-pre-wrap text-sm text-muted">{info.notice.body}</p> : null}
-                  {/* 사진은 자르지 않고 원래 비율 그대로 */}
-                  {info.notice.images.map((url, i) => (
-                    <button key={url} type="button" onClick={() => setPhoto(i)} className="block">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" className="h-auto w-full" />
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </section>
-          ) : null}
-
-          {info?.todayPassage ? (
-            <section className="bg-accent-soft">
-              <FoldHead icon="📖" label={passageTitle} title={info.todayPassage.label} open={open.passage} onClick={() => toggle("passage")} />
-              {open.passage ? (
-                <div className="px-4 pb-4">
-                  <PassageText refKey={info.todayPassage.ref} className="text-[15px]" />
-                  <Link
-                    href={`/write?ref=${encodeURIComponent(info.todayPassage.ref)}`}
-                    className="mt-4 block rounded-xl bg-accent py-2.5 text-center text-sm font-semibold text-accent-foreground hover:brightness-95"
-                  >
-                    이 본문으로 묵상 쓰기
-                  </Link>
-                </div>
-              ) : null}
-            </section>
-          ) : null}
+          {folds}
 
           {info?.canManage ? (
             <Link href={`/communities/${info.id}/manage`} className="px-2 text-sm text-muted hover:text-ink">

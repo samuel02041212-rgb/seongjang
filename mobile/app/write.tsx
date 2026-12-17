@@ -34,7 +34,8 @@ export default function Write() {
   const c = useColors();
   const me = useMe();
   const { communityId } = useSession();
-  const { edit, ref: refParam } = useLocalSearchParams<{ edit?: string; ref?: string }>();
+  // mode: + 버튼 메뉴에서 고른 것 (camera: 바로 촬영, passage: 오늘 본문 넣기, 없으면 빈 글)
+  const { edit, ref: refParam, mode } = useLocalSearchParams<{ edit?: string; ref?: string; mode?: 'camera' | 'passage' }>();
   const others = me.communities.filter((x) => !x.isDefault);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -52,7 +53,11 @@ export default function Write() {
   const sending = useRef(false); // 올리기를 연달아 눌러도 한 번만 올라가게
   const loading = useRef(false);
 
-  // 처음: 수정이면 글을, 새 글이면 보고 있는 공동체의 오늘 본문을 불러온다.
+  // 처음: 수정이면 글을, "본문 묵상"이면 보고 있는 공동체의 오늘 본문을 불러온다.
+  useEffect(() => {
+    if (mode === 'camera') void addPhotos(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
+  }, []);
   useEffect(() => {
     if (edit) {
       void api<Post>(`/api/posts/${edit}`).then((p) => {
@@ -63,12 +68,12 @@ export default function Write() {
         setIsPublic(p.visibility === 'PUBLIC');
         setTargets(p.communityIds);
       });
-    } else if (communityId) {
+    } else if (communityId && mode === 'passage') {
       void api<Community>(`/api/communities/${communityId}`).then((info) => {
         if (info.todayPassage) setRef((r) => r || info.todayPassage!.ref);
       });
     }
-  }, [edit, communityId]);
+  }, [edit, communityId, mode]);
 
   // 본문 구절이 바뀌면 쉼표로 나눠 확인하고 위쪽 본문 보기를 불러온다.
   useEffect(() => {
