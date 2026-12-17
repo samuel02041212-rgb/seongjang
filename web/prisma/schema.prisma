@@ -216,6 +216,7 @@ model Post {
   title      String     @default("")
   body       String     @default("")
   passageRef String?
+  fromStudy  Boolean    @default(false) // 연구 노트에서 올린 글
   visibility Visibility @default(PUBLIC)
   hiddenAt   DateTime?
   createdAt  DateTime   @default(now())

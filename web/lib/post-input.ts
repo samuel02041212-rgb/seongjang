@@ -13,6 +13,8 @@ export const postSchema = z.object({
     .array(z.object({ url: z.url(), width: z.number().int().positive(), height: z.number().int().positive() }))
     .max(10, "사진은 10장까지 올릴 수 있습니다.")
     .default([]),
+  /** 연구 노트에서 올린 글. 수정할 때 빼면 원래 값을 그대로 둔다 */
+  fromStudy: z.boolean().optional(),
   visibility: z.enum(["PUBLIC", "PRIVATE"]),
   /** 공개 글이 올라갈 공동체(성장 제외). 성장 피드에는 공개 글이 항상 올라간다. */
   communityIds: z.array(z.string()).default([]),
@@ -33,7 +35,7 @@ export async function postData(user: User, input: z.infer<typeof postSchema>) {
     communityIds = mine.map((m) => m.communityId);
   }
   return {
-    fields: { title: input.title, body, passageRef, visibility: input.visibility },
+    fields: { title: input.title, body, passageRef, fromStudy: input.fromStudy, visibility: input.visibility },
     images: input.images.map((img, order) => ({ ...img, order })),
     communityIds,
   };

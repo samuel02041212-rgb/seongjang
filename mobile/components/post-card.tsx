@@ -116,8 +116,15 @@ export function PostCard({ post, full, onMenu }: { post: Post; full?: boolean; o
               {post.title}
             </T>
           ) : null}
-          {post.passages.length ? (
+          {post.passages.length || post.fromStudy ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {post.fromStudy ? (
+                <View style={{ backgroundColor: c.accent, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' }}>
+                  <T size={12} bold style={{ color: c.onAccent }}>
+                    📚 연구
+                  </T>
+                </View>
+              ) : null}
               {post.passages.map((x) => (
                 <Pressable
                   key={x.key}

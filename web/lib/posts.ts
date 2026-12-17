@@ -74,6 +74,7 @@ export async function serializePosts(rows: PostRow[], viewerId: string) {
     body: p.body,
     passageRef: p.passageRef,
     ...passageFields(p.passageRef),
+    fromStudy: p.fromStudy,
     visibility: p.visibility,
     communityIds: p.communities.map((c) => c.communityId),
     images: p.images,

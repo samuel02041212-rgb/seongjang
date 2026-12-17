@@ -128,7 +128,12 @@ export function PostCard({ post, full, menu = [] }: { post: Post; full?: boolean
           {post.title || post.passageLabel ? (
             <h2 className="feed-post-book-title font-display text-[20px] leading-snug text-ink">{post.title || post.passageLabel}</h2>
           ) : null}
-          {!full && post.title && post.passageLabel ? <p className="feed-post-book-meta text-xs font-medium text-muted">📖 {post.passageLabel}</p> : null}
+          {post.fromStudy || (!full && post.title && post.passageLabel) ? (
+            <p className="feed-post-book-meta flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
+              {post.fromStudy ? <span className="bg-accent-soft px-1.5 py-0.5 text-ink">📚 연구</span> : null}
+              {!full && post.title && post.passageLabel ? <span>📖 {post.passageLabel}</span> : null}
+            </p>
+          ) : null}
           <Link href={`/users/${post.author.id}`} onClick={() => openPost(null)} className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted hover:text-ink">
             <Avatar user={post.author} size={20} />
             <span className="truncate">

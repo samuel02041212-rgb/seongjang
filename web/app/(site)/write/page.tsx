@@ -140,6 +140,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
         title,
         body,
         passageRef: ref.trim() || null,
+        ...(note && !edit ? { fromStudy: true } : {}),
         images,
         visibility: isPublic ? "PUBLIC" : "PRIVATE",
         communityIds: isPublic ? targets : [],

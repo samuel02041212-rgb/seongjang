@@ -113,6 +113,8 @@ export type Post = {
   passageValid: boolean;
   /** 본문 칸을 쉼표로 나눈 것. valid면 key가 `롬8:28` 형태 */
   passages: { key: string; label: string; valid: boolean }[];
+  /** 연구 노트에서 올린 글 */
+  fromStudy: boolean;
   visibility: "PUBLIC" | "PRIVATE";
   communityIds: string[];
   images: { url: string; width: number; height: number }[];
