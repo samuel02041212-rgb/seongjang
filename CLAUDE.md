@@ -36,7 +36,7 @@ $env:Path = "D:\프로그램\node;D:\프로그램\Git\cmd;" + $env:Path
 - 성경 구절은 `lib/bible.ts`(`parseRef`, 저장 형태 `롬8:28-30`). 본문은 개역한글 `public/bible/krv.json`
 - 기본 공동체 "성경나눔장소"의 id는 `seongjang` (마이그레이션에서 생성). 관리는 임원·관리자, 다른 공동체는 대표만
 - 라운지(새 탭, `app/(lounge)/lounge/`): 말씀 연구(본문·주석·원어 칸 + 나만 보는 연구 노트 `StudyNote`) · 레크레이션(게임 소개 → `/angels`, `/exchange` 새 탭) · 커뮤니티(자료실 `Resource` 임원·관리자가 링크 올림 + 게시판 `BoardPost` 회원 누구나, 신고·차단 포함). 틀은 `Shell lounge`
-- 레크레이션(엔젤스·천국 거래소)은 전부 `web/app/(rec)/` 안에 있음 (화면, `api/`, 로직 `_lib/`). 주소는 `/angels`, `/exchange` 그대로. 관리자 비밀번호 `ANGELS_ADMIN_PASSWORD`
+- 레크레이션(엔젤스·천국 거래소)은 전부 `web/app/(rec)/` 안에 있음 (화면, `api/`, 로직 `_lib/`). 주소는 `/angels`, `/exchange` 그대로. 진행자 = 게임을 만든 사이트 회원(`requireUser`, 게임 표 `owner_id`), 참가자는 로그인 없이 QR → 이름
 - 색: 포인트 `#ffcd38`. `globals.css` 토큰(`bg-accent`, `text-accent-foreground`, `bg-accent-soft`, `text-ink`, `text-muted`, `border-line`)만 사용
 
 ## mobile
