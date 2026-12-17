@@ -28,7 +28,18 @@ export function openPost(id: string | null) {
 export const FEED_EVENT = "feed-changed";
 const notify = (detail?: { id: string; post: Post | null }) => window.dispatchEvent(new CustomEvent(FEED_EVENT, { detail }));
 
-function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string; post: Post | null }) => void }) {
+type View = { passage: boolean; side: boolean }; // 본문 칸 보이기 · 댓글을 오른쪽 칸에
+const VIEW_KEY = "post-view";
+
+function PostView({
+  id,
+  view,
+  onClose,
+}: {
+  id: string;
+  view: View;
+  onClose: (detail?: { id: string; post: Post | null }) => void;
+}) {
   const router = useRouter();
   const me = useMe();
   const { report, block, dialog } = useModeration();
@@ -164,14 +175,9 @@ function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string
     </div>
   );
 
-  return (
-    <div className="flex h-full">
-      <div className="min-w-0 flex-1 overflow-y-auto">
-        {post.hidden ? <p className="mx-5 mt-5 bg-red-500/10 px-4 py-2.5 text-sm text-red-500">임원·관리자가 숨긴 글이에요. 작성자와 임원만 볼 수 있어요.</p> : null}
-        <PostCard post={post} full menu={postMenu} />
-
-        <section className="border-t border-line px-5 py-4 sm:px-6">
-          <h2 className="mb-2 font-semibold">댓글 {comments.length}</h2>
+  const commentBox = (
+    <>
+      <h2 className="mb-2 font-semibold">댓글 {comments.length}</h2>
           <form onSubmit={send} className="flex flex-col gap-2 border border-line bg-bg p-3">
             {replyTo ? (
               <button type="button" onClick={() => setReplyTo(null)} className="self-start text-xs text-muted">
@@ -193,11 +199,13 @@ function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string
             {top.map((cm) => [row(cm, false), ...comments.filter((x) => x.parentId === cm.id).map((r) => row(r, true))])}
           </div>
           {!comments.length ? <Empty text="첫 댓글을 남겨 주세요." /> : null}
-        </section>
-      </div>
+    </>
+  );
 
-      {post.passageValid ? (
-        <aside className="hidden w-[360px] shrink-0 overflow-y-auto border-l border-line bg-accent-soft p-6 lg:block">
+  return (
+    <div className="flex h-full">
+      {post.passageValid && view.passage ? (
+        <aside className="hidden w-[340px] shrink-0 overflow-y-auto border-r border-line bg-accent-soft p-6 lg:block">
           {post.passages
             .filter((x) => x.valid)
             .map((x) => (
@@ -208,8 +216,37 @@ function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string
             ))}
         </aside>
       ) : null}
+
+      <div className="min-w-0 flex-1 overflow-y-auto">
+        {post.hidden ? <p className="mx-5 mt-5 bg-red-500/10 px-4 py-2.5 text-sm text-red-500">임원·관리자가 숨긴 글이에요. 작성자와 임원만 볼 수 있어요.</p> : null}
+        <PostCard post={post} full menu={postMenu} />
+        {/* 댓글: 아래에 두거나, 넓은 화면에서 오른쪽 칸으로 */}
+        <section className={`border-t border-line px-5 py-4 sm:px-6 ${view.side ? "lg:hidden" : ""}`}>{commentBox}</section>
+      </div>
+
+      {view.side ? (
+        <aside className="hidden w-[360px] shrink-0 overflow-y-auto border-l border-line px-5 py-4 lg:block">{commentBox}</aside>
+      ) : null}
       {dialog}
     </div>
+  );
+}
+
+/** 팝업 위쪽 보기 버튼. 켜져 있으면 진하게 */
+function ViewButton({ on, label, onClick, children }: { on: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      onClick={onClick}
+      className={`flex size-9 items-center justify-center hover:text-ink ${on ? "text-ink" : "text-muted/60"}`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+        {children}
+      </svg>
+    </button>
   );
 }
 
@@ -220,6 +257,20 @@ export function PostModal() {
     () => openId,
     () => null,
   );
+  // 팝업 보기 방식. 고른 대로 다음에도 연다.
+  const [view, setView] = useState<View>(() => {
+    try {
+      return { passage: true, side: false, ...JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") };
+    } catch {
+      return { passage: true, side: false };
+    }
+  });
+  const toggle = (key: keyof View) =>
+    setView((v) => {
+      const next = { ...v, [key]: !v[key] };
+      localStorage.setItem(VIEW_KEY, JSON.stringify(next));
+      return next;
+    });
 
   const close = useCallback(
     (detail?: { id: string; post: Post | null }) => {
@@ -255,10 +306,21 @@ export function PostModal() {
       <div
         role="dialog"
         aria-modal
-        className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-surface shadow-2xl sm:h-[min(860px,100%)]"
+        className={`flex h-full w-full flex-col overflow-hidden bg-surface shadow-2xl sm:h-[min(860px,100%)] ${view.side ? "max-w-7xl" : "max-w-5xl"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-end border-b border-line px-3 py-1.5">
+        <div className="flex shrink-0 items-center justify-end gap-1 border-b border-line px-3 py-1.5">
+          <div className="hidden items-center gap-1 lg:flex">
+            <ViewButton on={view.passage} onClick={() => toggle("passage")} label={view.passage ? "본문 숨기기" : "본문 보기"}>
+              <path d="M2 5.5C4.5 4 7.5 4 12 6c4.5-2 7.5-2 10-.5V19c-2.5-1.5-5.5-1.5-10 .5-4.5-2-7.5-2-10-.5z" />
+              <path d="M12 6v13.5" />
+            </ViewButton>
+            <ViewButton on={view.side} onClick={() => toggle("side")} label={view.side ? "댓글을 글 아래로" : "댓글을 오른쪽 칸으로"}>
+              <rect x="3" y="4" width="18" height="16" rx="1" />
+              <path d="M15 4v16" />
+            </ViewButton>
+            <span className="mx-1 h-5 w-px bg-line" />
+          </div>
           <button type="button" aria-label="닫기" onClick={() => close()} className="flex size-9 items-center justify-center text-muted hover:text-ink">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M6 6l12 12M18 6 6 18" />
@@ -266,7 +328,7 @@ export function PostModal() {
           </button>
         </div>
         <div className="min-h-0 flex-1">
-          <PostView key={id} id={id} onClose={close} />
+          <PostView key={id} id={id} view={view} onClose={close} />
         </div>
       </div>
     </div>
