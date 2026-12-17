@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function Lounge() {
-  redirect("/lounge/study");
+  redirect("/lounge/community");
 }
