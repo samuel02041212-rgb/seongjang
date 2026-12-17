@@ -242,11 +242,11 @@ function CommunityPicker() {
 
 export const LOUNGE = [
   {
-    href: "/lounge/study",
-    label: "말씀 연구",
+    href: "/lounge/community",
+    label: "커뮤니티",
     tabs: [
-      { href: "/lounge/study", label: "말씀 연구", icon: <BookOpenIcon /> },
-      { href: "/lounge/study/notes", label: "내 연구 목록", icon: <ListIcon /> },
+      { href: "/lounge/community/library", label: "자료실", icon: <FolderIcon /> },
+      { href: "/lounge/community/board", label: "게시판", icon: <ChatIcon /> },
     ],
   },
   {
@@ -258,16 +258,16 @@ export const LOUNGE = [
     ],
   },
   {
-    href: "/lounge/community",
-    label: "커뮤니티",
+    href: "/lounge/study",
+    label: "말씀 연구",
     tabs: [
-      { href: "/lounge/community/library", label: "자료실", icon: <FolderIcon /> },
-      { href: "/lounge/community/board", label: "게시판", icon: <ChatIcon /> },
+      { href: "/lounge/study", label: "말씀 연구", icon: <BookOpenIcon /> },
+      { href: "/lounge/study/notes", label: "내 연구 목록", icon: <ListIcon /> },
     ],
   },
 ];
 
-/** 라운지: 로고를 누르면 말씀 연구·레크레이션·커뮤니티 바꾸기 */
+/** 라운지: 로고를 누르면 커뮤니티·레크레이션·말씀 연구 바꾸기 */
 function LoungePicker() {
   const router = useRouter();
   const pathname = usePathname();
