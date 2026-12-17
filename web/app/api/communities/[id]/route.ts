@@ -40,7 +40,7 @@ export const GET = handler(async (req, { id }) => {
     canManage: manager,
     memberCount,
     todayPassage: passage ? { ref: passage.ref, label: labelOf(passage.ref) } : null,
-    notice: notice && { id: notice.id, title: notice.title, body: notice.body, createdAt: notice.createdAt },
+    notice: notice && { id: notice.id, title: notice.title, body: notice.body, images: notice.images, createdAt: notice.createdAt },
     pendingCount,
     inviteCode: manager && !c.isDefault ? c.inviteCode : null,
   };

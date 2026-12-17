@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { PassageText } from "@/components/passage";
+import { PhotoViewer } from "@/components/photo-viewer";
 import { PostCard } from "@/components/post-card";
 import { useSession } from "@/components/session";
 import { useFeed } from "@/components/use-feed";
@@ -29,6 +30,7 @@ export default function Home() {
   const [info, setInfo] = useState<Community | null>(null);
   // null이면 최신순, 날짜면 그날 글만
   const [date, setDate] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<number | null>(null); // 공지 사진 크게 보기
   const today = todayKst();
   const q = date ? `?date=${date}` : "";
   const { posts, loading, error, sentinel } = useFeed(communityId ? `/api/communities/${communityId}/posts${q}` : null);
@@ -116,6 +118,16 @@ export default function Home() {
             <section className="rounded-2xl border border-line bg-surface p-4">
               <h2 className="mb-1 font-semibold">📢 {info.notice.title}</h2>
               <p className="whitespace-pre-wrap text-sm text-muted">{info.notice.body}</p>
+              {info.notice.images.length ? (
+                <div className="mt-3 grid grid-cols-2 gap-1">
+                  {info.notice.images.map((url, i) => (
+                    <button key={url} type="button" onClick={() => setPhoto(i)} className="aspect-square">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="size-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </section>
           ) : null}
 
@@ -126,6 +138,9 @@ export default function Home() {
           ) : null}
         </div>
       </aside>
+      {photo !== null && info?.notice ? (
+        <PhotoViewer images={info.notice.images.map((url) => ({ url, width: 0, height: 0 }))} start={photo} onClose={() => setPhoto(null)} />
+      ) : null}
     </div>
   );
 }

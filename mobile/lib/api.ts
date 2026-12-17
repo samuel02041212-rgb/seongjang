@@ -129,7 +129,7 @@ export type Community = {
   canManage: boolean;
   memberCount: number;
   todayPassage: { ref: string; label: string } | null;
-  notice: { id: string; title: string; body: string; createdAt: string } | null;
+  notice: { id: string; title: string; body: string; images: string[]; createdAt: string } | null;
   pendingCount: number;
   inviteCode: string | null;
 };

@@ -5,11 +5,11 @@ import { use, useCallback, useEffect, useState } from "react";
 
 import { useMe, useSession } from "@/components/session";
 import { Avatar, Button, Empty, Field, Loading, Menu, Section } from "@/components/ui";
-import { api, errorText, kstDay, todayKst, type Author, type Community } from "@/lib/client";
+import { api, errorText, kstDay, todayKst, uploadImage, type Author, type Community } from "@/lib/client";
 
 type Request = { id: string; message: string; createdAt: string; user: Author };
 type DayPassage = { date: string; ref: string; label: string };
-type Notice = { id: string; title: string; body: string; createdAt: string };
+type Notice = { id: string; title: string; body: string; images: string[]; createdAt: string };
 
 const DAYS = 14;
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -41,17 +41,38 @@ async function fetchAll(id: string, today: string) {
 function Notices({ id, notices, onChange }: { id: string; notices: Notice[]; onChange: () => void }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [images, setImages] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  async function add(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true);
+    try {
+      for (const f of [...files].slice(0, 4 - images.length)) {
+        const { url } = await uploadImage(f);
+        setImages((x) => [...x, url]);
+      }
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function post() {
     setError("");
+    setBusy(true);
     try {
-      await api(`/api/communities/${id}/notices`, "POST", { title, body });
+      await api(`/api/communities/${id}/notices`, "POST", { title, body, images });
       setTitle("");
       setBody("");
+      setImages([]);
       onChange();
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -74,8 +95,25 @@ function Notices({ id, notices, onChange }: { id: string; notices: Notice[]; onC
           onChange={(e) => setBody(e.target.value)}
           className="rounded-xl border border-line bg-surface px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
         />
+        <div className="flex flex-wrap gap-2">
+          {images.map((url) => (
+            <div key={url} className="relative size-20">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt="" className="size-full object-cover" />
+              <button type="button" aria-label="사진 빼기" onClick={() => setImages(images.filter((x) => x !== url))} className="absolute right-0 top-0 bg-black/60 px-1.5 text-white">
+                ✕
+              </button>
+            </div>
+          ))}
+          {images.length < 4 ? (
+            <label className="flex size-20 cursor-pointer items-center justify-center border border-dashed border-line text-sm text-muted hover:bg-accent-soft">
+              + 사진
+              <input type="file" accept="image/*" multiple hidden onChange={(e) => void add(e.target.files)} />
+            </label>
+          ) : null}
+        </div>
         {error ? <p className="text-sm text-red-500">{error}</p> : null}
-        <Button onClick={() => void post()} disabled={!title.trim()} className="self-end">
+        <Button onClick={() => void post()} disabled={busy || !title.trim()} className="self-end">
           공지 올리기
         </Button>
       </div>
@@ -86,6 +124,7 @@ function Notices({ id, notices, onChange }: { id: string; notices: Notice[]; onC
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{n.title}</p>
                 {n.body ? <p className="whitespace-pre-wrap text-sm text-muted">{n.body}</p> : null}
+                {n.images.length ? <p className="text-xs text-muted">사진 {n.images.length}장</p> : null}
                 <p className="text-xs text-muted">{kstDay(n.createdAt)}</p>
               </div>
               <Button kind="text" onClick={() => void remove(n)}>

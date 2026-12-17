@@ -12,7 +12,7 @@ export const GET = handler(async (req, { id }) => {
     where: { communityId: id },
     orderBy: { createdAt: "desc" },
     take: 20,
-    select: { id: true, title: true, body: true, createdAt: true },
+    select: { id: true, title: true, body: true, images: true, createdAt: true },
   });
   return { notices };
 });
@@ -20,6 +20,7 @@ export const GET = handler(async (req, { id }) => {
 const schema = z.object({
   title: z.string().trim().min(1, "제목을 입력해 주세요.").max(60),
   body: z.string().trim().max(2000),
+  images: z.array(z.string().url()).max(4, "사진은 4장까지 올릴 수 있어요.").default([]),
 });
 
 /** 공지 작성 (출시 땐 성장만, 임원·관리자) */

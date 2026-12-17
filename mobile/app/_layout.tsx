@@ -49,6 +49,7 @@ function Screens() {
         <Stack.Screen name="user/[id]" options={{ title: '' }} />
         <Stack.Screen name="passage" options={{ presentation: 'modal', title: '본문' }} />
         <Stack.Screen name="notifications" options={{ title: '알림' }} />
+        <Stack.Screen name="notice/[id]" options={{ title: '공지' }} />
         <Stack.Screen name="settings" options={{ title: '설정' }} />
         <Stack.Screen name="community/[id]" options={{ title: '공동체 관리' }} />
         <Stack.Screen name="invite/[code]" options={{ title: '공동체 가입' }} />

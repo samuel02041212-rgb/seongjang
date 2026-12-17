@@ -370,6 +370,7 @@ model Notice {
   authorId    String?
   title       String
   body        String
+  images      String[] // 사진 주소, 최대 4장
   createdAt   DateTime @default(now())
 
   community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)

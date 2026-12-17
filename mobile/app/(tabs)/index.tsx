@@ -80,17 +80,24 @@ export default function Home() {
         </Pressable>
       ) : null}
       {info?.notice ? (
-        <View style={{ marginHorizontal: 12, marginTop: 8, padding: 12, borderRadius: 12, backgroundColor: c.card }}>
+        <Pressable
+          onPress={() => router.push({ pathname: '/notice/[id]', params: { id: info.notice!.id } })}
+          style={{ marginHorizontal: 12, marginTop: 8, padding: 12, borderRadius: 12, backgroundColor: c.card }}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <MaterialCommunityIcons name="bullhorn-outline" size={15} color={c.text} />
             <T size={13} bold numberOfLines={1} style={{ flex: 1 }}>
               {info.notice.title}
             </T>
+            {info.notice.images.length ? <MaterialCommunityIcons name="image-outline" size={15} color={c.muted} /> : null}
+            <MaterialCommunityIcons name="chevron-right" size={18} color={c.muted} />
           </View>
-          <T size={13} muted numberOfLines={2}>
-            {info.notice.body}
-          </T>
-        </View>
+          {info.notice.body ? (
+            <T size={13} muted numberOfLines={2}>
+              {info.notice.body}
+            </T>
+          ) : null}
+        </Pressable>
       ) : null}
       {info?.canManage ? (
         <Pressable
