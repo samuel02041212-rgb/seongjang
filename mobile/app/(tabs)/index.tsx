@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Image, Modal, Pressable, RefreshControl, Text, View } from 'react-native';
@@ -163,7 +163,7 @@ export default function Home() {
         </Pressable>
         {/* 라이트·다크 바로 바꾸기 (설정의 화면 모드와 같은 값) */}
         <Pressable onPress={() => setThemeMode(dark ? 'light' : 'dark')} hitSlop={10} style={{ marginRight: 18 }} accessibilityLabel={dark ? '라이트 모드로' : '다크 모드로'}>
-          <MaterialCommunityIcons name={dark ? 'weather-sunny' : 'weather-night'} size={24} color={c.text} />
+          <Feather name={dark ? 'sun' : 'moon'} size={21} color={c.text} />
         </Pressable>
         <Pressable onPress={() => router.push('/notifications')} hitSlop={10}>
           <MaterialCommunityIcons name="bell-outline" size={24} color={c.text} />
