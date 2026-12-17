@@ -113,7 +113,7 @@ export default function Home() {
             label={date && date !== today ? `${dayLabel(date)} 본문` : '오늘의 본문'}
             icon="book-open-variant"
             title={info.todayPassage.label}
-            onPress={() => router.push(`/passage?ref=${encodeURIComponent(info.todayPassage!.ref)}`)}
+            onPress={() => router.push({ pathname: '/passage', params: { ref: info.todayPassage!.ref, today: '1' } })}
             accent
           />
         ) : null}

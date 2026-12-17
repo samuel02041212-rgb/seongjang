@@ -5,9 +5,9 @@ import { use, useEffect, useRef, useState } from "react";
 
 import { PassageText } from "@/components/passage";
 import { openPost } from "@/components/post-modal";
-import { useMe, useSession } from "@/components/session";
+import { useMe } from "@/components/session";
 import { Button, Chip, Field } from "@/components/ui";
-import { api, errorText, uploadImage, type Community, type Passage, type Post } from "@/lib/client";
+import { api, errorText, uploadImage, type Passage, type Post } from "@/lib/client";
 
 /** 올릴 사진: 새로 고른 것은 file, 이미 올린 것은 url만 */
 type Photo = {
@@ -32,7 +32,6 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   const { edit, ref: startRef, note } = use(searchParams);
   const router = useRouter();
   const me = useMe();
-  const { communityId } = useSession();
   const others = me.communities.filter((x) => !x.isDefault);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -52,7 +51,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   const fileInput = useRef<HTMLInputElement>(null);
   const tagBusy = useRef(false);
 
-  // 처음: 수정이면 글을, 연구 노트로 쓰면 노트를, 새 글이면 보고 있는 공동체의 오늘 본문을 불러온다.
+  // 처음: 수정이면 글을, 연구 노트로 쓰면 노트를 불러온다. 본문은 ?ref=로 왔을 때만 채운다.
   useEffect(() => {
     if (note) {
       void api<{ ref: string | null; title: string; body: string }>(`/api/study-notes/${note}`).then(
@@ -79,12 +78,8 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
         setIsPublic(p.visibility === "PUBLIC");
         setTargets(p.communityIds);
       });
-    } else if (communityId && !startRef) {
-      void api<Community>(`/api/communities/${communityId}`).then((info) => {
-        if (info.todayPassage) setRef((r) => r || info.todayPassage!.ref);
-      });
     }
-  }, [edit, note, communityId, startRef]);
+  }, [edit, note]);
 
   // 본문 구절이 바뀌면 왼쪽 본문을 바꾼다(맞는 구절일 때만).
   useEffect(() => {
