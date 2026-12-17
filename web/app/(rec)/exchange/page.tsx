@@ -10,7 +10,6 @@ type Game = { id: string; title: string; created_at: string };
 export default function ExchangeHome() {
   const [games, setGames] = useState<Game[] | null>(null);
   const [needLogin, setNeedLogin] = useState(false);
-  const [password, setPassword] = useState("");
   const [title, setTitle] = useState("천국 거래소");
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -26,36 +25,22 @@ export default function ExchangeHome() {
 
   useEffect(load, [load]);
 
+  // 진행자는 사이트 회원. 로그인 안 했으면 안내만
   if (needLogin)
     return (
-      <form
-        className="fixed inset-0 z-40 mx-auto flex max-w-sm flex-col gap-3 bg-white p-8 text-stone-900"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const r = await post("/api/angels/login", { password });
-          if (r.error) return setMsg(r.error);
-          setMsg(null);
-          void load();
-        }}
-      >
-        <h1 className="text-2xl font-bold">천국 거래소 관리자</h1>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="관리자 비밀번호 (엔젤스 플랜과 같음)"
-          className="rounded-lg border border-stone-300 px-3 py-2"
-          autoFocus
-        />
-        <button className="rounded-lg bg-accent py-2 font-bold text-accent-foreground">로그인</button>
-        {msg && <p className="text-sm text-red-600">{msg}</p>}
-      </form>
+      <div className="fixed inset-0 z-40 mx-auto flex max-w-sm flex-col gap-3 bg-white p-8 text-stone-900">
+        <h1 className="text-2xl font-bold">천국 거래소 진행</h1>
+        <p className="text-stone-600">게임 진행은 성경나눔장소 회원만 할 수 있어요. 로그인한 뒤 라운지 → 레크레이션에서 다시 실행해 주세요.</p>
+        <a href="/login" className="rounded-lg bg-accent py-2 text-center font-bold text-accent-foreground">
+          로그인하러 가기
+        </a>
+      </div>
     );
 
   return (
     <div className="fixed inset-0 z-40 overflow-auto bg-white text-stone-900">
       <div className="mx-auto flex max-w-xl flex-col gap-6 p-8">
-        <h1 className="text-2xl font-bold">천국 거래소 관리자</h1>
+        <h1 className="text-2xl font-bold">천국 거래소 · 내 게임</h1>
         <div className="flex gap-2">
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="flex-1 rounded-lg border border-stone-300 px-3 py-2" placeholder="게임 이름" />
           <button

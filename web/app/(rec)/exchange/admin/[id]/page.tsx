@@ -38,7 +38,7 @@ export default function AdminPage({ params }: { params: Promise<{ id: string }> 
   if (error)
     return (
       <p className="fixed inset-0 z-40 bg-white p-8">
-        {error} <a className="underline" href="/exchange">관리자 로그인</a>
+        {error} <a className="underline" href="/exchange">내 게임 목록</a>
       </p>
     );
   if (!data) return <p className="fixed inset-0 z-40 bg-white p-8 text-stone-500">불러오는 중…</p>;

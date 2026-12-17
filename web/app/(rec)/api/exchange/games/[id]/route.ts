@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { isAdmin } from "@/app/(rec)/_lib/angels/store";
 import { adminAction, adminView, buyInfo, joinAction, order, playerView, screenView, type GameState, type Item } from "@/app/(rec)/_lib/exchange/game";
-import { loadGame, mutateGame } from "@/app/(rec)/_lib/exchange/store";
+import { isHost, loadGame, mutateGame } from "@/app/(rec)/_lib/exchange/store";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +24,11 @@ export async function GET(req: Request, { params }: Ctx) {
   if (view === "screen") return json({ version: row.version, view: screenView(s, now) });
   if (view === "player") {
     const as = url.searchParams.get("as");
-    const pid = as && (await isAdmin()) ? as : tokenOwner(s, url.searchParams.get("token") ?? "");
+    const pid = as && (await isHost(req, id)) ? as : tokenOwner(s, url.searchParams.get("token") ?? "");
     return json({ version: row.version, view: pid ? playerView(s, pid, now) : null, title: s.title });
   }
   if (view === "admin" || view === "backup") {
-    if (!(await isAdmin())) return json({ error: "관리자 로그인이 필요합니다." }, 401);
+    if (!(await isHost(req, id))) return json({ error: "이 게임을 만든 진행자만 열 수 있습니다." }, 403);
     if (view === "backup") return json({ ...s, history: [] });
     return json({ version: row.version, view: adminView(s, now) });
   }
@@ -40,7 +39,8 @@ export async function POST(req: Request, { params }: Ctx) {
   const { id } = await params;
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const type = String(body.type ?? "");
-  const admin = await isAdmin();
+  // 참가자 입장(join)은 진행자 확인이 필요 없다
+  const admin = type !== "join" && (await isHost(req, id));
   const str = (k: string) => String(body[k] ?? "");
 
   try {
@@ -70,7 +70,7 @@ export async function POST(req: Request, { params }: Ctx) {
       return json({ version: r.version, view: playerView(r.state, pid!, r.now), title: r.state.title });
     }
 
-    if (!admin) return json({ error: "관리자 로그인이 필요합니다." }, 401);
+    if (!admin) return json({ error: "이 게임을 만든 진행자만 할 수 있습니다." }, 403);
     const r = await mutateGame(id, (s, now) => adminAction(s, body as { type: string }, now), (x) => !x);
     if (!r) return json({ error: "게임을 찾을 수 없습니다." }, 404);
     if (r.result) return json({ error: r.result }, 400);

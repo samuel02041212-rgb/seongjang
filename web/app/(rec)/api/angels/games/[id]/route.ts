@@ -12,7 +12,7 @@ import {
   screenView,
   type GameState,
 } from "@/app/(rec)/_lib/angels/game";
-import { isAdmin, loadGame, mutateGame } from "@/app/(rec)/_lib/angels/store";
+import { isHost, loadGame, mutateGame } from "@/app/(rec)/_lib/angels/store";
 
 export const dynamic = "force-dynamic";
 
@@ -37,13 +37,13 @@ export async function GET(req: Request, { params }: Ctx) {
 
   if (view === "player") {
     const as = url.searchParams.get("as");
-    const pid = as && (await isAdmin()) ? as : tokenOwner(s, url.searchParams.get("token") ?? "");
+    const pid = as && (await isHost(req, id)) ? as : tokenOwner(s, url.searchParams.get("token") ?? "");
     const v = pid ? playerView(s, pid) : null;
     return json({ version: row.version, view: v, title: s.title, phase: s.phase });
   }
 
   if (view === "admin") {
-    if (!(await isAdmin())) return json({ error: "관리자 로그인이 필요합니다." }, 401);
+    if (!(await isHost(req, id))) return json({ error: "이 게임을 만든 진행자만 열 수 있습니다." }, 403);
     return json({ version: row.version, view: adminView(s) });
   }
   return json({ error: "잘못된 요청입니다." }, 400);
@@ -53,7 +53,8 @@ export async function POST(req: Request, { params }: Ctx) {
   const { id } = await params;
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const type = String(body.type ?? "");
-  const admin = await isAdmin();
+  // 참가자 입장(join)은 진행자 확인이 필요 없다
+  const admin = type !== "join" && (await isHost(req, id));
 
   try {
     if (type === "join") {
@@ -94,7 +95,7 @@ export async function POST(req: Request, { params }: Ctx) {
       return r.result ? json({ error: r.result }, 400) : json({ ok: true });
     }
 
-    if (!admin) return json({ error: "관리자 로그인이 필요합니다." }, 401);
+    if (!admin) return json({ error: "이 게임을 만든 진행자만 할 수 있습니다." }, 403);
     const r = await mutateGame(id, (s) => adminAction(s, body as { type: string }), (x) => !x);
     if (!r) return json({ error: "게임을 찾을 수 없습니다." }, 404);
     if (r.result) return json({ error: r.result }, 400);
