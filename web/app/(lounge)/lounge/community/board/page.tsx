@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useModeration } from "@/components/moderation";
 import { PhotoViewer } from "@/components/photo-viewer";
@@ -122,6 +122,7 @@ function Detail({ id, onEdit, onChanged }: { id: string; onEdit: (p: Item) => vo
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<number | null>(null);
   const mod = useModeration();
+  const sending = useRef(false); // 등록을 연달아 눌러도 한 번만 올라가게
 
   const load = useCallback(() => api<NonNullable<typeof data>>(`/api/board/${id}`).then(setData, (e) => setError(errorText(e))), [id]);
   useEffect(() => {
@@ -145,6 +146,8 @@ function Detail({ id, onEdit, onChanged }: { id: string; onEdit: (p: Item) => vo
 
   async function comment(e: React.FormEvent) {
     e.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     try {
       await api(`/api/board/${id}/comments`, "POST", { text });
       setText("");
@@ -152,6 +155,8 @@ function Detail({ id, onEdit, onChanged }: { id: string; onEdit: (p: Item) => vo
       onChanged();
     } catch (err) {
       alert(errorText(err));
+    } finally {
+      sending.current = false;
     }
   }
 

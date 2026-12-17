@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useModeration } from "@/components/moderation";
 import { PassageText } from "@/components/passage";
@@ -36,6 +36,7 @@ function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string
   const [error, setError] = useState<string | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [text, setText] = useState("");
+  const sending = useRef(false); // 등록을 연달아 눌러도 한 번만 올라가게
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
 
   const load = useCallback(async () => {
@@ -74,6 +75,8 @@ function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     try {
       await api(`/api/posts/${id}/comments`, "POST", { body: text, parentId: replyTo?.id ?? null });
       setText("");
@@ -81,6 +84,8 @@ function PostView({ id, onClose }: { id: string; onClose: (detail?: { id: string
       void load();
     } catch (err) {
       alert(errorText(err));
+    } finally {
+      sending.current = false;
     }
   }
 

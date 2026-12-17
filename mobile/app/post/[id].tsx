@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { bumpFeed } from '@/lib/use-feed';
 export default function PostDetail() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const sending = useRef(false); // 등록을 연달아 눌러도 한 번만 올라가게
   const { id } = useLocalSearchParams<{ id: string }>();
   const [post, setPost] = useState<Post | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +109,8 @@ export default function PostDetail() {
   }
 
   async function send() {
+    if (sending.current) return;
+    sending.current = true;
     try {
       await api(`/api/posts/${id}/comments`, 'POST', { body: text, parentId: replyTo?.id ?? null });
       setText('');
@@ -115,6 +118,8 @@ export default function PostDetail() {
       void load();
     } catch (e) {
       Alert.alert('댓글', errorText(e));
+    } finally {
+      sending.current = false;
     }
   }
 

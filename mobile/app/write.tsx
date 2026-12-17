@@ -49,6 +49,7 @@ export default function Write() {
   const [isPublic, setIsPublic] = useState(true);
   const [targets, setTargets] = useState<string[]>(others.map((x) => x.id));
   const [saving, setSaving] = useState(false);
+  const sending = useRef(false); // 올리기를 연달아 눌러도 한 번만 올라가게
   const loading = useRef(false);
 
   // 처음: 수정이면 글을, 새 글이면 보고 있는 공동체의 오늘 본문을 불러온다.
@@ -111,6 +112,8 @@ export default function Write() {
   async function submit() {
     if (!title.trim()) return Alert.alert('묵상 쓰기', '제목을 입력해 주세요.');
     if (!body.trim() && !photos.length) return Alert.alert('묵상 쓰기', '사진이나 글을 넣어 주세요.');
+    if (sending.current) return;
+    sending.current = true;
     setSaving(true);
     try {
       const images = [];
@@ -137,6 +140,7 @@ export default function Write() {
     } catch (e) {
       Alert.alert('묵상 쓰기', errorText(e));
     } finally {
+      sending.current = false;
       setSaving(false);
     }
   }

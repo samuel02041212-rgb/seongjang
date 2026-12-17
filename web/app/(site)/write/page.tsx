@@ -46,6 +46,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   const [isPublic, setIsPublic] = useState(true);
   const [targets, setTargets] = useState<string[]>(others.map((x) => x.id));
   const [saving, setSaving] = useState(false);
+  const sending = useRef(false); // 올리기를 연달아 눌러도 한 번만 올라가게
   const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -126,6 +127,8 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
   async function submit() {
     if (!title.trim()) return setError("제목을 입력해 주세요.");
     if (!body.trim() && !photos.length) return setError("사진이나 글을 넣어 주세요.");
+    if (sending.current) return;
+    sending.current = true;
     setSaving(true);
     setError("");
     try {
@@ -146,6 +149,7 @@ export default function Write({ searchParams }: { searchParams: Promise<{ edit?:
       openPost(saved.id);
     } catch (e) {
       setError(errorText(e));
+      sending.current = false;
       setSaving(false);
     }
   }
