@@ -11,7 +11,6 @@ type Hit = { ref: string; label: string; text: string };
 type Note = { id: string; ref: string | null; title: string; body: string };
 
 const BOOKS = KRV_BOOK_ORDER as readonly string[];
-const bookName = (b: string) => KRV_BOOK_FULL_NAMES[BOOKS.indexOf(b)];
 const select = "min-w-0 border border-line bg-surface px-2 py-1.5 text-sm text-ink disabled:opacity-60";
 const column = "flex min-h-[60vh] min-w-0 flex-col border border-line bg-surface xl:min-h-0";
 const bar = "flex flex-wrap items-center gap-1.5 border-b border-line p-2";
@@ -32,19 +31,14 @@ function Placeholder({ options, text }: { options: string[]; text: string }) {
   );
 }
 
-/** 연구 노트: 지금 보는 본문에 붙여 바로 적고 저장 */
-function NotePad({ book, chapter, note, onOpen }: { book: string; chapter: number; note: Note | null; onOpen: (n: Note | null) => void }) {
+/** 연구 노트: 본문은 왼쪽 칸과 상관없이 직접 적는다 (게시글처럼) */
+function NotePad({ note, onOpen }: { note: Note | null; onOpen: (n: Note | null) => void }) {
   const [title, setTitle] = useState(note?.title ?? "");
   const [body, setBody] = useState(note?.body ?? "");
-  const [ref, setRef] = useState<string | null>(note ? note.ref : `${book}${chapter}`);
+  const [ref, setRef] = useState(note?.ref ?? "");
   const [saved, setSaved] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-
-  // 새 노트는 지금 보는 장을 따라간다.
-  useEffect(() => {
-    if (!note && !title && !body) setRef(`${book}${chapter}`);
-  }, [book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (saved) return;
@@ -52,9 +46,6 @@ function NotePad({ book, chapter, note, onOpen }: { book: string; chapter: numbe
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);
   }, [saved]);
-
-  const m = ref?.match(/^([가-힣]+)(\d+)(.*)$/);
-  const refLabel = m ? `${bookName(m[1]) ?? m[1]} ${m[2]}${m[3] ? m[3] : "장"}` : null;
 
   async function save() {
     if (!title.trim()) return setMsg("제목을 입력해 주세요.");
@@ -95,15 +86,13 @@ function NotePad({ book, chapter, note, onOpen }: { book: string; chapter: numbe
         </Button>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">본문</span>
-          <span className="bg-accent-soft px-2 py-0.5 text-ink">{refLabel ?? "없음"}</span>
-          {ref !== `${book}${chapter}` ? (
-            <button type="button" className="text-xs text-muted underline" onClick={() => (setRef(`${book}${chapter}`), setSaved(false))}>
-              지금 보는 장으로
-            </button>
-          ) : null}
-        </div>
+        <input
+          value={ref}
+          maxLength={100}
+          onChange={(e) => (setRef(e.target.value), setSaved(false))}
+          placeholder="본문 (예: 롬 8, 창 1:1-3) · 비워도 돼요"
+          className="border-b border-line bg-transparent py-2 text-sm text-ink outline-none placeholder:text-muted"
+        />
         <input
           value={title}
           maxLength={100}
@@ -141,18 +130,11 @@ export default function Study() {
   const [q, setQ] = useState("");
   const [result, setResult] = useState<{ q: string; total: number; hits: Hit[] } | null>(null);
 
-  // 목록에서 연 노트 (?note=)
+  // 목록에서 연 노트 (?note=). 왼쪽 본문 칸은 따로 움직인다
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("note");
     if (!id) return;
-    api<Note>(`/api/study-notes/${id}`).then((n) => {
-      setNote(n);
-      const m = n.ref?.match(/^([가-힣]+)(\d+)/);
-      if (m && BOOKS.includes(m[1])) {
-        setBook(m[1]);
-        setChapter(Number(m[2]));
-      }
-    }, (e) => alert(errorText(e)));
+    api<Note>(`/api/study-notes/${id}`).then(setNote, (e) => alert(errorText(e)));
   }, []);
 
   useEffect(() => {
@@ -259,7 +241,7 @@ export default function Study() {
       <Placeholder options={["주석 선택", "책 서론"]} text="주석은 저작권을 확인한 뒤 추가할 예정이에요." />
       <Placeholder options={["원어 성경", "원전 분해"]} text="원어(히브리어·헬라어) 분해와 단어 사전은 자료를 확인한 뒤 추가할 예정이에요." />
 
-      <NotePad key={note?.id ?? "new"} book={book} chapter={chapter} note={note} onOpen={openNote} />
+      <NotePad key={note?.id ?? "new"} note={note} onOpen={openNote} />
 
       <Dialog open={searching} onClose={() => setSearching(false)} title="단어 검색">
         <form onSubmit={search} className="mb-3 flex gap-2">
