@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -149,6 +150,6 @@ export type Passage = { ref: string; label: string; verses: Verse[] };
 export async function uploadImage(uri: string) {
   const form = new FormData();
   if (web) form.append('file', await (await fetch(uri)).blob(), 'photo.jpg'); // 브라우저 미리보기
-  else form.append('file', { uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+  else form.append('file', new File(uri)); // SDK 58의 fetch는 { uri } 형태를 못 보내서 파일 객체로
   return (await api<{ url: string }>('/api/uploads', 'POST', form)).url;
 }
